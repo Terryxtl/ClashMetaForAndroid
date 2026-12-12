@@ -3,15 +3,11 @@ package com.github.kr328.clash.design
 import android.content.Context
 import android.view.View
 import android.widget.LinearLayout
-import com.github.kr328.clash.design.databinding.DesignSettingsCommonBinding
 import com.github.kr328.clash.design.databinding.PreferenceClickableBinding
 import com.github.kr328.clash.design.databinding.PreferenceLandingProxyBinding
 import com.github.kr328.clash.design.dialog.requestModelTextInput
 import com.github.kr328.clash.design.preference.*
-import com.github.kr328.clash.design.util.applyFrom
-import com.github.kr328.clash.design.util.bindAppBarElevation
 import com.github.kr328.clash.design.util.layoutInflater
-import com.github.kr328.clash.design.util.root
 import com.github.kr328.clash.service.model.LandingProxyEntry
 import com.github.kr328.clash.service.model.LandingProxyType
 import com.github.kr328.clash.service.store.ServiceStore
@@ -32,11 +28,7 @@ class LandingProxySettingsDesign(
         data class Edit(val id: String) : Request()
     }
 
-    private val binding = DesignSettingsCommonBinding
-        .inflate(context.layoutInflater, context.root, false)
-
     override val root: View
-        get() = binding.root
 
     private lateinit var frontGroup: ClickablePreference
 
@@ -199,13 +191,7 @@ class LandingProxySettingsDesign(
     }
 
     init {
-        binding.surface = surface
-
-        binding.activityBarLayout.applyFrom(context)
-
-        binding.scrollRoot.bindAppBarElevation(binding.activityBarLayout)
-
-        val screen = preferenceScreen(context) {
+        root = settingsRoot {
             frontGroup = clickable(
                 title = R.string.landing_front_group,
             ) {
@@ -224,7 +210,5 @@ class LandingProxySettingsDesign(
                 updateFrontGroupSummary(group)
             }
         }
-
-        binding.content.addView(screen.root)
     }
 }

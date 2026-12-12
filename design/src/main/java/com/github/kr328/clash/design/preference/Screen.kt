@@ -7,8 +7,12 @@ import android.widget.LinearLayout.LayoutParams
 import android.widget.LinearLayout.LayoutParams.MATCH_PARENT
 import android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
 import androidx.annotation.StringRes
+import com.github.kr328.clash.design.Design
+import com.github.kr328.clash.design.databinding.DesignSettingsCommonBinding
 import com.github.kr328.clash.design.databinding.PreferenceCategoryBinding
 import com.github.kr328.clash.design.databinding.PreferenceTipsBinding
+import com.github.kr328.clash.design.util.applyFrom
+import com.github.kr328.clash.design.util.bindAppBarElevation
 import com.github.kr328.clash.design.util.getHtml
 import com.github.kr328.clash.design.util.layoutInflater
 import com.github.kr328.clash.design.util.root
@@ -29,6 +33,15 @@ fun CoroutineScope.preferenceScreen(
     context: Context,
     configure: PreferenceScreen.() -> Unit,
 ): PreferenceScreen = PreferenceScreen(context, this).apply(configure)
+
+internal fun Design<*>.settingsRoot(configure: PreferenceScreen.() -> Unit): View {
+    val binding = DesignSettingsCommonBinding.inflate(context.layoutInflater, context.root, false)
+    binding.surface = surface
+    binding.activityBarLayout.applyFrom(context)
+    binding.scrollRoot.bindAppBarElevation(binding.activityBarLayout)
+    binding.content.addView(preferenceScreen(context, configure).root)
+    return binding.root
+}
 
 fun PreferenceScreen.category(@StringRes text: Int) {
     val binding = PreferenceCategoryBinding.inflate(context.layoutInflater, root, false)

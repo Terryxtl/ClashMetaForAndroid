@@ -3,14 +3,9 @@ package com.github.kr328.clash.design
 import android.content.Context
 import android.os.Build
 import android.view.View
-import com.github.kr328.clash.design.databinding.DesignSettingsCommonBinding
 import com.github.kr328.clash.design.preference.*
 import com.github.kr328.clash.design.store.UiStore
 import com.github.kr328.clash.design.ui.ToastDuration
-import com.github.kr328.clash.design.util.applyFrom
-import com.github.kr328.clash.design.util.bindAppBarElevation
-import com.github.kr328.clash.design.util.layoutInflater
-import com.github.kr328.clash.design.util.root
 import com.github.kr328.clash.service.StatusProvider
 import com.github.kr328.clash.service.model.AccessControlMode
 import com.github.kr328.clash.service.store.ServiceStore
@@ -28,20 +23,10 @@ class NetworkSettingsDesign(
         OpenSystemVpnSettings,
     }
 
-    private val binding = DesignSettingsCommonBinding
-        .inflate(context.layoutInflater, context.root, false)
-
     override val root: View
-        get() = binding.root
 
     init {
-        binding.surface = surface
-
-        binding.activityBarLayout.applyFrom(context)
-
-        binding.scrollRoot.bindAppBarElevation(binding.activityBarLayout)
-
-        val screen = preferenceScreen(context) {
+        root = settingsRoot {
             val vpnDependencies: MutableList<Preference> = mutableListOf()
 
             val vpn = switch(
@@ -178,8 +163,6 @@ class NetworkSettingsDesign(
                 vpn.listener?.onChanged()
             }
         }
-
-        binding.content.addView(screen.root)
 
         if (running) {
             launch {
