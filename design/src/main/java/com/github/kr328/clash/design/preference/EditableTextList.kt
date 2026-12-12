@@ -4,7 +4,8 @@ import android.content.Context
 import androidx.annotation.StringRes
 import com.github.kr328.clash.design.R
 import com.github.kr328.clash.design.adapter.EditableTextListAdapter
-import com.github.kr328.clash.design.adapter.EditableTextMapAdapter
+import com.github.kr328.clash.design.databinding.AdapterEditableTextListBinding
+import com.github.kr328.clash.design.databinding.AdapterEditableTextMapBinding
 import com.github.kr328.clash.design.databinding.DialogEditableMapTextFieldBinding
 import com.github.kr328.clash.design.dialog.requestModelTextInput
 import com.github.kr328.clash.design.util.layoutInflater
@@ -53,7 +54,10 @@ fun PreferenceScreen.editableTextList(
     @StringRes title: Int,
     configure: ClickablePreference.() -> Unit = {},
 ) = editableCollection(value, title, configure, { it.size }) { initialValue, label ->
-    val recyclerAdapter = EditableTextListAdapter(context, initialValue.orEmpty().toMutableList())
+    val recyclerAdapter = EditableTextListAdapter(initialValue.orEmpty().toMutableList()) { parent ->
+        val row = AdapterEditableTextListBinding.inflate(context.layoutInflater, parent, false)
+        EditableTextListAdapter.Holder(row.root, row.deleteView) { row.textView.text = it }
+    }
     val result = requestEditableListOverlay(context, recyclerAdapter, label) {
         val text = context.requestModelTextInput(initial = "", title = label, hint = label)
         if (text.isNotBlank()) recyclerAdapter.addElement(text)
@@ -74,7 +78,13 @@ fun PreferenceScreen.editableTextMap(
     val entries = withContext(Dispatchers.Default) {
         initialValue.orEmpty().toList().toMutableList()
     }
-    val recyclerAdapter = EditableTextMapAdapter(context, entries)
+    val recyclerAdapter = EditableTextListAdapter(entries) { parent ->
+        val row = AdapterEditableTextMapBinding.inflate(context.layoutInflater, parent, false)
+        EditableTextListAdapter.Holder(row.root, row.deleteView) { (key, value) ->
+            row.keyView.text = key
+            row.valueView.text = value
+        }
+    }
     val result = requestEditableListOverlay(context, recyclerAdapter, label) {
         requestModelInputEntry(context, label)?.let(recyclerAdapter::addElement)
     }

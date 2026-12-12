@@ -1,37 +1,29 @@
 package com.github.kr328.clash.design.adapter
 
-import android.content.Context
+import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
-import com.github.kr328.clash.design.databinding.AdapterEditableTextListBinding
-import com.github.kr328.clash.design.util.layoutInflater
 
-class EditableTextListAdapter(
-    private val context: Context,
-    val values: MutableList<String>,
-) : RecyclerView.Adapter<EditableTextListAdapter.Holder>() {
-    class Holder(val binding: AdapterEditableTextListBinding) :
-        RecyclerView.ViewHolder(binding.root)
+internal class EditableTextListAdapter<T>(
+    val values: MutableList<T>,
+    private val create: (ViewGroup) -> Holder<T>,
+) : RecyclerView.Adapter<EditableTextListAdapter.Holder<T>>() {
+    class Holder<T>(root: View, val deleteView: View, val bind: (T) -> Unit) :
+        RecyclerView.ViewHolder(root)
 
-    fun addElement(value: String) {
+    fun addElement(value: T) {
         notifyItemInserted(values.size)
         values.add(value)
     }
 
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
-        return Holder(
-            AdapterEditableTextListBinding
-                .inflate(context.layoutInflater, parent, false)
-        )
-    }
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) = create(parent)
 
-    override fun onBindViewHolder(holder: Holder, position: Int) {
+    override fun onBindViewHolder(holder: Holder<T>, position: Int) {
         val current = values[position]
 
-        holder.binding.textView.text = current
-        holder.binding.deleteView.setOnClickListener {
+        holder.bind(current)
+        holder.deleteView.setOnClickListener {
             val index = values.indexOf(current)
-
             if (index >= 0) {
                 values.removeAt(index)
                 notifyItemRemoved(index)
@@ -39,7 +31,5 @@ class EditableTextListAdapter(
         }
     }
 
-    override fun getItemCount(): Int {
-        return values.size
-    }
+    override fun getItemCount() = values.size
 }
