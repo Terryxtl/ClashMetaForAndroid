@@ -41,56 +41,34 @@ type Status struct {
 	SubUpdateInterval *int64   `json:"subUpdateInterval,omitempty"`
 }
 
-type fetchHeader struct {
-	SubscriptionUserInfo  string
-	ProfileUpdateInterval string
-}
-
-func openUrl(ctx context.Context, url string) (io.ReadCloser, fetchHeader, error) {
-	response, err := clashHttp.HttpRequest(ctx, url, http.MethodGet, http.Header{"User-Agent": {"ClashMetaForAndroid/" + app.VersionName()}}, nil)
-
-	if err != nil {
-		return nil, fetchHeader{}, err
-	}
-
-	if response.StatusCode < 200 || response.StatusCode > 299 {
-		_ = response.Body.Close()
-
-		return nil, fetchHeader{}, fmt.Errorf("fetch %s: %s", url, response.Status)
-	}
-
-	return response.Body, fetchHeader{
-		SubscriptionUserInfo:  response.Header.Get("subscription-userinfo"),
-		ProfileUpdateInterval: response.Header.Get("profile-update-interval"),
-	}, nil
-}
-
-// fetch downloads url to file. The file is replaced only after a complete
-// download; requireContent also keeps it when the download is empty.
-func fetch(url *U.URL, file string, requireContent bool) (fetchHeader, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
-	defer cancel()
-
-	var reader io.ReadCloser
-	var header fetchHeader
-	var err error
-
+// fetch replaces file only after a complete download. With requireContent,
+// an empty download also leaves the existing file intact.
+func fetch(url *U.URL, file string, requireContent bool) (http.Header, error) {
 	switch url.Scheme {
 	case "http", "https":
-		reader, header, err = openUrl(ctx, url.String())
+		ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+		defer cancel()
+
+		headers := http.Header{"User-Agent": {"ClashMetaForAndroid/" + app.VersionName()}}
+		response, err := clashHttp.HttpRequest(ctx, url.String(), http.MethodGet, headers, nil)
+		if err != nil {
+			return nil, err
+		}
+		defer response.Body.Close()
+		if response.StatusCode < 200 || response.StatusCode > 299 {
+			return nil, fmt.Errorf("fetch %s: %s", url, response.Status)
+		}
+		return http.Header(response.Header), writeFile(file, response.Body, requireContent)
 	case "content":
-		reader, err = app.OpenContent(url.String())
+		reader, err := app.OpenContent(url.String())
+		if err != nil {
+			return nil, err
+		}
+		defer reader.Close()
+		return nil, writeFile(file, reader, requireContent)
 	default:
-		err = fmt.Errorf("unsupported scheme %s of %s", url.Scheme, url)
+		return nil, fmt.Errorf("unsupported scheme %s of %s", url.Scheme, url)
 	}
-
-	if err != nil {
-		return fetchHeader{}, err
-	}
-
-	defer reader.Close()
-
-	return header, writeFile(file, reader, requireContent)
 }
 
 var errEmptyContent = errors.New("empty content")
@@ -141,9 +119,9 @@ func parseProfileUpdateInterval(value string) (int64, bool) {
 	return int64(interval / time.Millisecond), true
 }
 
-func reportSubscriptionInfo(header fetchHeader, reportStatus func(string)) {
-	userinfo := header.SubscriptionUserInfo
-	updateIntervalHeader := header.ProfileUpdateInterval
+func reportSubscriptionInfo(header http.Header, reportStatus func(string)) {
+	userinfo := header.Get("subscription-userinfo")
+	updateIntervalHeader := header.Get("profile-update-interval")
 	if userinfo == "" && updateIntervalHeader == "" {
 		return
 	}
