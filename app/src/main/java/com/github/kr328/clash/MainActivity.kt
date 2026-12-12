@@ -175,10 +175,7 @@ class MainActivity : BaseActivity<MainDesign>() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val requestPermissionLauncher =
-                registerForActivityResult(RequestPermission()
-                ) { isGranted: Boolean ->
-                }
+            val requestPermissionLauncher = registerForActivityResult(RequestPermission()) {}
             if (ContextCompat.checkSelfPermission(
                     this,
                     android.Manifest.permission.POST_NOTIFICATIONS
@@ -197,42 +194,22 @@ class MainActivity : BaseActivity<MainDesign>() {
             Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS or
             Intent.FLAG_ACTIVITY_NO_ANIMATION
 
-        val toggle = ShortcutInfoCompat.Builder(this, "toggle_clash")
-            .setShortLabel(getString(DesignR.string.shortcut_toggle_short))
-            .setLongLabel(getString(DesignR.string.shortcut_toggle_long))
-            .setIcon(IconCompat.createWithResource(this, R.drawable.ic_toggle_all))
-            .setIntent(
-                Intent(Intents.ACTION_TOGGLE_CLASH)
-                    .setClassName(this, ExternalControlActivity::class.java.name)
-                    .addFlags(flags)
-            )
-            .setRank(0)
-            .build()
+        fun shortcut(id: String, rank: Int, action: String, shortLabel: Int, longLabel: Int, icon: Int) =
+            ShortcutInfoCompat.Builder(this, id)
+                .setShortLabel(getString(shortLabel))
+                .setLongLabel(getString(longLabel))
+                .setIcon(IconCompat.createWithResource(this, icon))
+                .setIntent(Intent(action).setClass(this, ExternalControlActivity::class.java).addFlags(flags))
+                .setRank(rank)
+                .build()
 
-        val start = ShortcutInfoCompat.Builder(this, "start_clash")
-            .setShortLabel(getString(DesignR.string.shortcut_start_short))
-            .setLongLabel(getString(DesignR.string.shortcut_start_long))
-            .setIcon(IconCompat.createWithResource(this, R.drawable.ic_toggle_on))
-            .setIntent(
-                Intent(Intents.ACTION_START_CLASH)
-                    .setClassName(this, ExternalControlActivity::class.java.name)
-                    .addFlags(flags)
-            )
-            .setRank(1)
-            .build()
-
-        val stop = ShortcutInfoCompat.Builder(this, "stop_clash")
-            .setShortLabel(getString(DesignR.string.shortcut_stop_short))
-            .setLongLabel(getString(DesignR.string.shortcut_stop_long))
-            .setIcon(IconCompat.createWithResource(this, R.drawable.ic_toggle_off))
-            .setIntent(
-                Intent(Intents.ACTION_STOP_CLASH)
-                    .setClassName(this, ExternalControlActivity::class.java.name)
-                    .addFlags(flags)
-            )
-            .setRank(2)
-            .build()
-
-        ShortcutManagerCompat.setDynamicShortcuts(this, listOf(toggle, start, stop))
+        ShortcutManagerCompat.setDynamicShortcuts(this, listOf(
+            shortcut("toggle_clash", 0, Intents.ACTION_TOGGLE_CLASH,
+                DesignR.string.shortcut_toggle_short, DesignR.string.shortcut_toggle_long, R.drawable.ic_toggle_all),
+            shortcut("start_clash", 1, Intents.ACTION_START_CLASH,
+                DesignR.string.shortcut_start_short, DesignR.string.shortcut_start_long, R.drawable.ic_toggle_on),
+            shortcut("stop_clash", 2, Intents.ACTION_STOP_CLASH,
+                DesignR.string.shortcut_stop_short, DesignR.string.shortcut_stop_long, R.drawable.ic_toggle_off),
+        ))
     }
 }

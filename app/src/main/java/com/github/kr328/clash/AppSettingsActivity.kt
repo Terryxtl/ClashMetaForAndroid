@@ -1,5 +1,6 @@
 package com.github.kr328.clash
 
+import android.content.ComponentName
 import android.content.pm.PackageManager
 import com.github.kr328.clash.common.util.componentName
 import com.github.kr328.clash.design.AppSettingsDesign
@@ -16,7 +17,7 @@ class AppSettingsActivity : BaseActivity<AppSettingsDesign>(), Behavior {
             ServiceStore(this),
             this,
             clashRunning,
-            ::onHideIconChange,
+            { hide -> setEnabled(mainActivityAlias, !hide) },
         )
 
         setContentDesign(design)
@@ -29,35 +30,15 @@ class AppSettingsActivity : BaseActivity<AppSettingsDesign>(), Behavior {
     }
 
     override var autoRestart: Boolean
-        get() {
-            val status = packageManager.getComponentEnabledSetting(
-                RestartReceiver::class.componentName
-            )
-
-            return status == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-        }
-        set(value) {
-            val status = if (value)
-                PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-            else
-                PackageManager.COMPONENT_ENABLED_STATE_DISABLED
-
-            packageManager.setComponentEnabledSetting(
-                RestartReceiver::class.componentName,
-                status,
-                PackageManager.DONT_KILL_APP,
-            )
-        }
-
-    private fun onHideIconChange(hide: Boolean) {
-        val newState = if (hide) {
-            PackageManager.COMPONENT_ENABLED_STATE_DISABLED
-        } else {
+        get() = packageManager.getComponentEnabledSetting(RestartReceiver::class.componentName) ==
             PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-        }
+        set(value) = setEnabled(RestartReceiver::class.componentName, value)
+
+    private fun setEnabled(component: ComponentName, enabled: Boolean) {
         packageManager.setComponentEnabledSetting(
-            mainActivityAlias,
-            newState,
+            component,
+            if (enabled) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+            else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
             PackageManager.DONT_KILL_APP
         )
     }

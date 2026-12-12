@@ -50,24 +50,10 @@ class NewProfileActivity : BaseActivity<NewProfileDesign>() {
                             is ProfileProvider.Url ->
                                 create(Profile.Type.Url, name)
 
-                            is ProfileProvider.QR -> {
-                                null
-                            }
+                            is ProfileProvider.QR -> null
 
-                            is ProfileProvider.External -> {
-                                val data = p.get()
-
-                                if (data != null) {
-                                    val (uri, initialName) = data
-
-                                    create(
-                                        Profile.Type.External,
-                                        initialName ?: name,
-                                        uri.toString()
-                                    )
-                                } else {
-                                    null
-                                }
+                            is ProfileProvider.External -> p.get()?.let { (uri, initialName) ->
+                                create(Profile.Type.External, initialName ?: name, uri.toString())
                             }
                         }
 
@@ -116,14 +102,8 @@ class NewProfileActivity : BaseActivity<NewProfileDesign>() {
         if (result.resultCode != RESULT_OK)
             return null
 
-        val uri = result.data?.data
-        val name = result.data?.getStringExtra(Intents.EXTRA_NAME)
-
-        if (uri != null) {
-            return uri to name
-        }
-
-        return null
+        val data = result.data ?: return null
+        return data.data?.let { it to data.getStringExtra(Intents.EXTRA_NAME) }
     }
 
     private suspend fun queryProfileProviders(): List<ProfileProvider> {
