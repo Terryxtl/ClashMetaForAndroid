@@ -3,10 +3,10 @@ package config
 import (
 	"errors"
 	"fmt"
+	P "path"
+	"strings"
 
 	"github.com/dlclark/regexp2"
-
-	"cfa/native/common"
 
 	"github.com/metacubex/mihomo/common/utils"
 	"github.com/metacubex/mihomo/config"
@@ -77,7 +77,8 @@ func patchProviders(cfg *config.RawConfig, profileDir string) {
 	forEachProvider(cfg, func(_ string, provider map[string]any, prefix string) {
 		path, _ := provider["path"].(string)
 		if len(path) > 0 {
-			path = common.ResolveAsRoot(path)
+			// Clean from a virtual root so ".." cannot escape the provider directory.
+			path = strings.TrimPrefix(P.Clean("/"+path), "/")
 		} else if url, ok := provider["url"].(string); ok {
 			path = prefix + "/" + utils.MakeHash([]byte(url)).String() // same as C.GetPathByHash
 		} else {

@@ -25,3 +25,12 @@ func TestGlobalRules(t *testing.T) {
 		}
 	}
 }
+
+func TestProviderPathStaysUnderProfile(t *testing.T) {
+	provider := map[string]any{"path": "/a/../../../b//./c"}
+	cfg := &config.RawConfig{RuleProvider: map[string]map[string]any{"test": provider}}
+	patchProviders(cfg, "profile")
+	if got := provider["path"]; got != "profile/providers/b/c" {
+		t.Fatalf("provider path = %v", got)
+	}
+}
