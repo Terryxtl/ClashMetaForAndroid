@@ -19,7 +19,8 @@ import com.github.kr328.clash.common.log.Log
 import com.github.kr328.clash.common.util.intent
 import com.github.kr328.clash.core.model.LogMessage
 import com.github.kr328.clash.log.LogcatCache
-import com.github.kr328.clash.log.LogcatWriter
+import com.github.kr328.clash.design.model.LogFile
+import com.github.kr328.clash.log.appendMessage
 import com.github.kr328.clash.service.RemoteService
 import com.github.kr328.clash.service.remote.ILogObserver
 import com.github.kr328.clash.service.remote.IRemoteService
@@ -27,8 +28,8 @@ import com.github.kr328.clash.service.remote.unwrap
 import com.github.kr328.clash.util.logsDir
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
+import java.io.FileWriter
 import java.io.IOException
-import java.util.*
 
 class LogcatService : Service(), CoroutineScope by CoroutineScope(Dispatchers.Default), IInterface {
     private val cache = LogcatCache()
@@ -94,7 +95,8 @@ class LogcatService : Service(), CoroutineScope by CoroutineScope(Dispatchers.De
             try {
                 logsDir.mkdirs()
 
-                LogcatWriter(this@LogcatService).use {
+                val file = logsDir.resolve(LogFile.generate().fileName)
+                FileWriter(file).buffered().use { writer ->
                     val observer = object : ILogObserver {
                         override fun newItem(log: LogMessage) {
                             channel.trySend(log)
@@ -106,7 +108,7 @@ class LogcatService : Service(), CoroutineScope by CoroutineScope(Dispatchers.De
                     while (isActive) {
                         val msg = channel.receive()
 
-                        it.appendMessage(msg)
+                        writer.appendMessage(msg)
 
                         cache.append(msg)
                     }

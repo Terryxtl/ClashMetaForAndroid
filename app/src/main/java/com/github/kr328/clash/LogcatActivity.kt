@@ -18,8 +18,8 @@ import com.github.kr328.clash.design.dialog.withModelProgressBar
 import com.github.kr328.clash.design.model.LogFile
 import com.github.kr328.clash.design.ui.ToastDuration
 import com.github.kr328.clash.design.util.showExceptionToast
-import com.github.kr328.clash.log.LogcatFilter
-import com.github.kr328.clash.log.LogcatReader
+import com.github.kr328.clash.design.util.format
+import com.github.kr328.clash.log.readLogMessages
 import com.github.kr328.clash.util.logsDir
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.isActive
@@ -47,7 +47,7 @@ class LogcatActivity : BaseActivity<LogcatDesign>() {
 
     private suspend fun mainLocalFile(file: LogFile) {
         val messages = try {
-            LogcatReader(this, file).readAll()
+            logsDir.resolve(file.fileName).readLogMessages()
         } catch (e: Exception) {
             Log.e("Fail to read log file ${file.fileName}: ${e.message}")
             return showInvalid()
@@ -157,7 +157,7 @@ class LogcatActivity : BaseActivity<LogcatDesign>() {
 
     @Suppress("BlockingMethodInNonBlockingContext")
     private suspend fun writeLogTo(messages: List<LogMessage>, file: LogFile, uri: Uri) {
-        LogcatFilter(OutputStreamWriter(contentResolver.openOutputStream(uri)), this).use {
+        OutputStreamWriter(contentResolver.openOutputStream(uri)).buffered().use { writer ->
             withContext(Dispatchers.Main) {
                 withModelProgressBar {
                     configure {
@@ -166,7 +166,7 @@ class LogcatActivity : BaseActivity<LogcatDesign>() {
                     }
 
                     withContext(Dispatchers.IO) {
-                        it.writeHeader(file.date)
+                        writer.appendLine("# Capture on ${file.date.format(this@LogcatActivity)}")
 
                         messages.forEachIndexed { idx, msg ->
                             configure {
@@ -174,7 +174,8 @@ class LogcatActivity : BaseActivity<LogcatDesign>() {
                                 progress = idx
                             }
 
-                            it.writeMessage(msg)
+                            val time = msg.time.format(this@LogcatActivity, includeDate = false)
+                            writer.appendLine("%12s %7s: %s".format(time, msg.level.name, msg.message))
                         }
                     }
                 }
