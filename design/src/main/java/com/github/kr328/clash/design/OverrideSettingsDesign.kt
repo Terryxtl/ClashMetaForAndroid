@@ -2,6 +2,7 @@ package com.github.kr328.clash.design
 
 import android.content.Context
 import android.view.View
+import androidx.annotation.StringRes
 import com.github.kr328.clash.core.model.ConfigurationOverride
 import com.github.kr328.clash.core.model.LogMessage
 import com.github.kr328.clash.core.model.TunnelState
@@ -12,6 +13,7 @@ import com.github.kr328.clash.design.preference.*
 import com.github.kr328.clash.design.util.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlin.reflect.KMutableProperty0
 
 private fun globalRuleLines(text: String) = text.lineSequence()
     .map { it.trim().removePrefix("- ").trimStart() }
@@ -47,7 +49,8 @@ class OverrideSettingsDesign(
     )
 
     init {
-        binding.self = this
+        binding.surface = surface
+        binding.clearView.setOnClickListener { requests.trySend(Request.ResetOverride) }
 
         binding.activityBarLayout.applyFrom(context)
 
@@ -83,45 +86,19 @@ class OverrideSettingsDesign(
             }
             tips(R.string.global_rules_description)
 
-            editableText(
-                value = configuration::httpPort,
-                adapter = NullableTextAdapter.Port,
-                title = R.string.http_port,
-                placeholder = R.string.dont_modify,
-                empty = R.string.disabled,
-            )
+            fun port(value: KMutableProperty0<Int?>, @StringRes title: Int) {
+                editableText(
+                    value, NullableTextAdapter.Port, title,
+                    placeholder = R.string.dont_modify,
+                    empty = R.string.disabled,
+                )
+            }
 
-            editableText(
-                value = configuration::socksPort,
-                adapter = NullableTextAdapter.Port,
-                title = R.string.socks_port,
-                placeholder = R.string.dont_modify,
-                empty = R.string.disabled,
-            )
-
-            editableText(
-                value = configuration::redirectPort,
-                adapter = NullableTextAdapter.Port,
-                title = R.string.redirect_port,
-                placeholder = R.string.dont_modify,
-                empty = R.string.disabled,
-            )
-
-            editableText(
-                value = configuration::tproxyPort,
-                adapter = NullableTextAdapter.Port,
-                title = R.string.tproxy_port,
-                placeholder = R.string.dont_modify,
-                empty = R.string.disabled,
-            )
-
-            editableText(
-                value = configuration::mixedPort,
-                adapter = NullableTextAdapter.Port,
-                title = R.string.mixed_port,
-                placeholder = R.string.dont_modify,
-                empty = R.string.disabled,
-            )
+            port(configuration::httpPort, R.string.http_port)
+            port(configuration::socksPort, R.string.socks_port)
+            port(configuration::redirectPort, R.string.redirect_port)
+            port(configuration::tproxyPort, R.string.tproxy_port)
+            port(configuration::mixedPort, R.string.mixed_port)
 
             editableTextList(
                 value = configuration::authentication,
@@ -132,29 +109,17 @@ class OverrideSettingsDesign(
 
             booleanOverride(configuration::ipv6, R.string.ipv6)
 
-            editableText(
-                value = configuration::bindAddress,
-                adapter = NullableTextAdapter.String,
-                title = R.string.bind_address,
-                placeholder = R.string.dont_modify,
-                empty = R.string.default_
-            )
+            fun textOverride(value: KMutableProperty0<String?>, @StringRes title: Int) {
+                editableText(
+                    value, NullableTextAdapter.String, title,
+                    placeholder = R.string.dont_modify,
+                    empty = R.string.default_,
+                )
+            }
 
-            editableText(
-                value = configuration::externalController,
-                adapter = NullableTextAdapter.String,
-                title = R.string.external_controller,
-                placeholder = R.string.dont_modify,
-                empty = R.string.default_
-            )
-
-            editableText(
-                value = configuration::externalControllerTLS,
-                adapter = NullableTextAdapter.String,
-                title = R.string.external_controller_tls,
-                placeholder = R.string.dont_modify,
-                empty = R.string.default_
-            )
+            textOverride(configuration::bindAddress, R.string.bind_address)
+            textOverride(configuration::externalController, R.string.external_controller)
+            textOverride(configuration::externalControllerTLS, R.string.external_controller_tls)
 
             editableTextList(
                 value = configuration.externalControllerCors::allowOrigins,
@@ -166,13 +131,7 @@ class OverrideSettingsDesign(
                 R.string.allow_private_network,
             )
 
-            editableText(
-                value = configuration::secret,
-                adapter = NullableTextAdapter.String,
-                title = R.string.secret,
-                placeholder = R.string.dont_modify,
-                empty = R.string.default_
-            )
+            textOverride(configuration::secret, R.string.secret)
 
             selectableList(
                 value = configuration::mode,
@@ -359,9 +318,5 @@ class OverrideSettingsDesign(
         }
 
         binding.content.addView(screen.root)
-    }
-
-    fun requestClear() {
-        requests.trySend(Request.ResetOverride)
     }
 }

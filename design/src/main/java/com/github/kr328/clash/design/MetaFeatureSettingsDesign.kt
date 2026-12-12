@@ -4,11 +4,12 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.view.View
+import androidx.annotation.StringRes
 import androidx.core.content.getSystemService
 import androidx.core.widget.doOnTextChanged
 import com.github.kr328.clash.core.Clash
 import com.github.kr328.clash.core.model.ConfigurationOverride
-import com.github.kr328.clash.design.databinding.DesignSettingsMetaFeatureBinding
+import com.github.kr328.clash.design.databinding.DesignSettingsOverideBinding
 import com.github.kr328.clash.design.databinding.DialogAgeKeyHelperBinding
 import com.github.kr328.clash.design.dialog.confirm
 import com.github.kr328.clash.design.preference.*
@@ -26,7 +27,7 @@ class MetaFeatureSettingsDesign(
         ResetOverride, ImportGeoIp, ImportGeoSite, ImportCountry, ImportASN
     }
 
-    private val binding = DesignSettingsMetaFeatureBinding
+    private val binding = DesignSettingsOverideBinding
         .inflate(context.layoutInflater, context.root, false)
 
     override val root: View
@@ -38,7 +39,8 @@ class MetaFeatureSettingsDesign(
     )
 
     init {
-        binding.self = this
+        binding.surface = surface
+        binding.clearView.setOnClickListener { requests.trySend(Request.ResetOverride) }
 
         binding.activityBarLayout.applyFrom(context)
 
@@ -47,23 +49,14 @@ class MetaFeatureSettingsDesign(
         val screen = preferenceScreen(context) {
             category(R.string.age_key_category)
 
-            clickable(
-                title = R.string.age_key_type_x25519,
-                summary = R.string.age_key_generate_summary,
-            ) {
-                clicked {
-                    requestAgeKeyHelper(hybrid = false)
+            fun ageKey(@StringRes title: Int, hybrid: Boolean) {
+                clickable(title, summary = R.string.age_key_generate_summary) {
+                    clicked { requestAgeKeyHelper(hybrid) }
                 }
             }
 
-            clickable(
-                title = R.string.age_key_type_hybrid,
-                summary = R.string.age_key_generate_summary,
-            ) {
-                clicked {
-                    requestAgeKeyHelper(hybrid = true)
-                }
-            }
+            ageKey(R.string.age_key_type_x25519, hybrid = false)
+            ageKey(R.string.age_key_type_hybrid, hybrid = true)
 
             category(R.string.settings)
 
@@ -101,41 +94,19 @@ class MetaFeatureSettingsDesign(
                 }
             }
 
-            editableTextList(
-                value = configuration.sniffer.sniff.http::ports,
-                title = R.string.sniff_http_ports,
-                configure = snifferDependencies::add,
-            )
+            fun protocol(
+                config: ConfigurationOverride.ProtocolConig,
+                @StringRes ports: Int,
+                @StringRes overrideDestination: Int,
+            ) {
+                editableTextList(config::ports, ports, snifferDependencies::add)
+                booleanOverride(config::overrideDestination, overrideDestination, snifferDependencies::add)
+            }
 
-            booleanOverride(
-                configuration.sniffer.sniff.http::overrideDestination,
-                R.string.sniff_http_override_destination,
-                snifferDependencies::add,
-            )
-
-            editableTextList(
-                value = configuration.sniffer.sniff.tls::ports,
-                title = R.string.sniff_tls_ports,
-                configure = snifferDependencies::add,
-            )
-
-            booleanOverride(
-                configuration.sniffer.sniff.tls::overrideDestination,
-                R.string.sniff_tls_override_destination,
-                snifferDependencies::add,
-            )
-
-            editableTextList(
-                value = configuration.sniffer.sniff.quic::ports,
-                title = R.string.sniff_quic_ports,
-                configure = snifferDependencies::add,
-            )
-
-            booleanOverride(
-                configuration.sniffer.sniff.quic::overrideDestination,
-                R.string.sniff_quic_override_destination,
-                snifferDependencies::add,
-            )
+            val sniff = configuration.sniffer.sniff
+            protocol(sniff.http, R.string.sniff_http_ports, R.string.sniff_http_override_destination)
+            protocol(sniff.tls, R.string.sniff_tls_ports, R.string.sniff_tls_override_destination)
+            protocol(sniff.quic, R.string.sniff_quic_ports, R.string.sniff_quic_override_destination)
 
             booleanOverride(
                 configuration.sniffer::forceDnsMapping,
@@ -183,41 +154,16 @@ class MetaFeatureSettingsDesign(
 
             category(R.string.geox_files)
 
-            clickable (
-                title = R.string.import_geoip_file,
-                summary = R.string.press_to_import,
-            ){
-                clicked {
-                    requests.trySend(Request.ImportGeoIp)
+            fun importFile(@StringRes title: Int, request: Request) {
+                clickable(title, summary = R.string.press_to_import) {
+                    clicked { requests.trySend(request) }
                 }
             }
 
-            clickable (
-                title = R.string.import_geosite_file,
-                summary = R.string.press_to_import,
-            ){
-                clicked {
-                    requests.trySend(Request.ImportGeoSite)
-                }
-            }
-
-            clickable (
-                title = R.string.import_country_file,
-                summary = R.string.press_to_import,
-            ){
-                clicked {
-                    requests.trySend(Request.ImportCountry)
-                }
-            }
-            
-            clickable (
-                title = R.string.import_asn_file,
-                summary = R.string.press_to_import,
-            ){
-                clicked {
-                    requests.trySend(Request.ImportASN)
-                }
-            }
+            importFile(R.string.import_geoip_file, Request.ImportGeoIp)
+            importFile(R.string.import_geosite_file, Request.ImportGeoSite)
+            importFile(R.string.import_country_file, Request.ImportCountry)
+            importFile(R.string.import_asn_file, Request.ImportASN)
         }
 
         binding.content.addView(screen.root)
@@ -290,9 +236,5 @@ class MetaFeatureSettingsDesign(
 
             dialog.show()
         }
-    }
-
-    fun requestClear() {
-        requests.trySend(Request.ResetOverride)
     }
 }
