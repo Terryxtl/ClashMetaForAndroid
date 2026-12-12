@@ -16,7 +16,7 @@ class ProxyAdapter(
     var states: List<ProxyViewState> = emptyList()
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
-        return Holder(ProxyView(config.context, config))
+        return Holder(ProxyView(config))
     }
 
     override fun onBindViewHolder(holder: Holder, position: Int) {

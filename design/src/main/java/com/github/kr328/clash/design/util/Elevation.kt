@@ -20,17 +20,12 @@ private class AppBarElevationController(
 
             animator?.end()
 
-            animator = if (value) {
-                ValueAnimator.ofFloat(
-                    activityBar.elevation,
-                    activityBar.context.getPixels(R.dimen.toolbar_elevation).toFloat()
-                )
+            val target = if (value) {
+                activityBar.context.getPixels(R.dimen.toolbar_elevation).toFloat()
             } else {
-                ValueAnimator.ofFloat(
-                    activityBar.elevation,
-                    0f
-                )
-            }.apply {
+                0f
+            }
+            animator = ValueAnimator.ofFloat(activityBar.elevation, target).apply {
                 addUpdateListener {
                     activityBar.elevation = it.animatedValue as Float
                 }
@@ -53,7 +48,5 @@ fun RecyclerView.bindAppBarElevation(activityBar: ActivityBarLayout) {
 fun ObservableScrollView.bindAppBarElevation(activityBar: ActivityBarLayout) {
     val controller = AppBarElevationController(activityBar)
 
-    addOnScrollChangedListener { view, _, _, _, _ ->
-        controller.elevated = !view.isTop
-    }
+    onScroll = { controller.elevated = scrollX != 0 || scrollY != 0 }
 }

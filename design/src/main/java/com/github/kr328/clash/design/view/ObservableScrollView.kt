@@ -12,21 +12,10 @@ class ObservableScrollView @JvmOverloads constructor(
     @AttrRes defStyleAttr: Int = 0,
     @StyleRes defStyleRes: Int = 0
 ) : ScrollView(context, attributeSet, defStyleAttr, defStyleRes) {
-    fun interface OnScrollChangedListener {
-        fun onChanged(scrollView: ObservableScrollView, x: Int, y: Int, oldl: Int, oldt: Int)
-    }
-
-    private val scrollChangedListeners: MutableSet<OnScrollChangedListener> = mutableSetOf()
+    internal var onScroll: (() -> Unit)? = null
 
     override fun onScrollChanged(l: Int, t: Int, oldl: Int, oldt: Int) {
         super.onScrollChanged(l, t, oldl, oldt)
-
-        scrollChangedListeners.forEach {
-            it.onChanged(this, l, t, oldl, oldt)
-        }
-    }
-
-    fun addOnScrollChangedListener(listener: OnScrollChangedListener) {
-        scrollChangedListeners.add(listener)
+        onScroll?.invoke()
     }
 }

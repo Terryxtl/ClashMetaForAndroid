@@ -1,22 +1,18 @@
 package com.github.kr328.clash.design.component
 
-import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
 import android.view.View
 
-class ProxyView(
-    context: Context,
-    config: ProxyViewConfig,
-) : View(context) {
+class ProxyView(config: ProxyViewConfig) : View(config.context) {
 
     init {
-        background = context.getDrawable(config.clickableBackground)
+        background = config.context.getDrawable(config.clickableBackground)
     }
 
     var state: ProxyViewState? = null
-    constructor(context: Context) : this(context, ProxyViewConfig(context, 2))
+
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val state = state ?: return super.onMeasure(widthMeasureSpec, heightMeasureSpec)
 

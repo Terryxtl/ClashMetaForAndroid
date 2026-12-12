@@ -30,7 +30,7 @@ class LogsDesign(context: Context) : Design<LogsDesign.Request>(context) {
         get() = binding.root
 
     suspend fun patchLogs(logs: List<LogFile>) {
-        adapter.patchDataSet(adapter::logs, logs, false, LogFile::fileName)
+        adapter.patchDataSet(adapter::logs, logs, id = LogFile::fileName)
     }
 
     suspend fun requestDeleteAll(): Boolean {

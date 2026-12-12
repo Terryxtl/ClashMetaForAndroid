@@ -4,6 +4,7 @@ import android.content.Context
 import android.view.View
 import androidx.core.view.children
 import androidx.databinding.Observable
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -47,11 +48,20 @@ suspend fun <H : RecyclerView.ViewHolder, T> RecyclerView.Adapter<H>.swapDataSet
 suspend fun <H : RecyclerView.ViewHolder, T> RecyclerView.Adapter<H>.patchDataSet(
     property: KMutableProperty0<List<T>>,
     newDataset: List<T>,
-    detectMove: Boolean = false,
     id: (T) -> Any? = { it }
 ) {
     val result = withContext(Dispatchers.Default) {
-        property.get().diffWith(newDataset, detectMove, id)
+        val old = property.get()
+        DiffUtil.calculateDiff(object : DiffUtil.Callback() {
+            override fun getOldListSize() = old.size
+            override fun getNewListSize() = newDataset.size
+
+            override fun areItemsTheSame(oldItemPosition: Int, newItemPosition: Int) =
+                id(old[oldItemPosition]) == id(newDataset[newItemPosition])
+
+            override fun areContentsTheSame(oldItemPosition: Int, newItemPosition: Int) =
+                old[oldItemPosition] == newDataset[newItemPosition]
+        }, false)
     }
 
     withContext(Dispatchers.Main) {
