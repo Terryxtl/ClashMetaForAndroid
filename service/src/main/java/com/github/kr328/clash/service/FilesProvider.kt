@@ -2,7 +2,6 @@ package com.github.kr328.clash.service
 
 import android.database.Cursor
 import android.database.MatrixCursor
-import android.os.Build
 import android.os.CancellationSignal
 import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract.Root
@@ -33,9 +32,6 @@ class FilesProvider : DocumentsProvider() {
             Root.COLUMN_SUMMARY,
             Root.COLUMN_DOCUMENT_ID
         )
-
-        private val FLAG_VIRTUAL: Int =
-            if (Build.VERSION.SDK_INT >= 24) D.FLAG_VIRTUAL_DOCUMENT else 0
     }
 
     private val picker: Picker by lazy {
@@ -50,15 +46,12 @@ class FilesProvider : DocumentsProvider() {
         val m = ParcelFileDescriptor.parseMode(mode)
 
         return runBlocking {
-            val path = Paths.resolve(documentId ?: "/")
+            val path = Path.resolve(documentId ?: "/")
 
-            val document = picker.pick(path, mode?.requestWrite ?: true)
+            val file = picker.pick(path, mode?.contains("w", ignoreCase = true) ?: true).file
+                ?: throw FileNotFoundException("invalid path $documentId")
 
-            require(document is FileDocument) {
-                throw FileNotFoundException("invalid path $documentId")
-            }
-
-            ParcelFileDescriptor.open(document.file, m)
+            ParcelFileDescriptor.open(file, m)
         }
     }
 
@@ -66,18 +59,15 @@ class FilesProvider : DocumentsProvider() {
         val documentPath = documentId ?: "/"
 
         runBlocking {
-            val path = Paths.resolve(documentPath)
+            val path = Path.resolve(documentPath)
 
             if (path.relative == null)
                 throw IllegalArgumentException("invalid path $documentId")
 
-            val document = picker.pick(path, true)
+            val file = picker.pick(path, true).file
+                ?: throw FileNotFoundException("invalid path $documentId")
 
-            require(document is FileDocument) {
-                throw FileNotFoundException("invalid path $documentId")
-            }
-
-            document.file.deleteRecursively()
+            file.deleteRecursively()
         }
     }
 
@@ -88,24 +78,17 @@ class FilesProvider : DocumentsProvider() {
             throw IllegalArgumentException("invalid name $displayName")
 
         return runBlocking {
-            val path = Paths.resolve(documentId ?: "/")
+            val path = Path.resolve(documentId ?: "/")
 
             if (path.relative == null)
                 throw IllegalArgumentException("unable to rename $documentId")
 
             val document = picker.pick(path, true)
 
-            require(document is FileDocument) {
-                throw IllegalArgumentException("unable to rename $document")
-            }
+            val file = requireNotNull(document.file) { "unable to rename $document" }
+            val parent = requireNotNull(file.parentFile) { "unable to rename $document" }
 
-            val parent = document.file.parentFile
-
-            require(parent != null) {
-                throw IllegalArgumentException("unable to rename $document")
-            }
-
-            document.file.renameTo(parent.resolve(name))
+            file.renameTo(parent.resolve(name))
 
             path.copy(relative = path.relative.dropLast(1) + name).toString()
         }
@@ -115,38 +98,29 @@ class FilesProvider : DocumentsProvider() {
         parentDocumentId: String?,
         projection: Array<out String>?,
         sortOrder: String?
-    ): Cursor {
-        return runBlocking {
-            try {
-                val doc = parentDocumentId ?: "/"
-                val path = Paths.resolve(doc)
-                val documents = picker.list(path)
-
-                MatrixCursor(resolveDocumentProjection(projection)).apply {
-                    documents.forEach {
-                        newRow().applyDocument(it)
-                            .add(D.COLUMN_DOCUMENT_ID, "$doc/${it.id}")
-                    }
-                }
-            } catch (e: Exception) {
-                MatrixCursor(resolveDocumentProjection(projection))
-            }
+    ): Cursor = queryRows(projection) {
+        val doc = parentDocumentId ?: "/"
+        picker.list(Path.resolve(doc)).forEach {
+            newRow().applyDocument(it).add(D.COLUMN_DOCUMENT_ID, "$doc/${it.id}")
         }
     }
 
-    override fun queryDocument(documentId: String?, projection: Array<out String>?): Cursor {
-        return runBlocking {
-            try {
-                val doc = documentId ?: "/"
-                val path = Paths.resolve(doc)
-                val document = picker.pick(path, false)
+    override fun queryDocument(documentId: String?, projection: Array<out String>?): Cursor =
+        queryRows(projection) {
+            val doc = documentId ?: "/"
+            val document = picker.pick(Path.resolve(doc), false)
+            newRow().applyDocument(document).add(D.COLUMN_DOCUMENT_ID, doc)
+        }
 
-                MatrixCursor(resolveDocumentProjection(projection)).apply {
-                    newRow().applyDocument(document).add(D.COLUMN_DOCUMENT_ID, doc)
-                }
-            } catch (e: Exception) {
-                MatrixCursor(resolveDocumentProjection(projection))
-            }
+    private fun queryRows(
+        projection: Array<out String>?,
+        fill: suspend MatrixCursor.() -> Unit
+    ): Cursor = runBlocking {
+        val columns = projection ?: DEFAULT_DOCUMENT_COLUMNS
+        try {
+            MatrixCursor(columns).apply { fill() }
+        } catch (_: Exception) {
+            MatrixCursor(columns)
         }
     }
 
@@ -178,31 +152,12 @@ class FilesProvider : DocumentsProvider() {
     }
 
     private fun MatrixCursor.RowBuilder.applyDocument(document: Document): MatrixCursor.RowBuilder {
-        var flags = 0
-
-        document.flags.forEach {
-            flags = when (it) {
-                Flag.Writable -> flags or D.FLAG_SUPPORTS_WRITE
-                Flag.Deletable -> flags or D.FLAG_SUPPORTS_DELETE
-                Flag.Virtual -> flags or FLAG_VIRTUAL
-            }
-        }
-
         add(D.COLUMN_DISPLAY_NAME, document.name)
         add(D.COLUMN_MIME_TYPE, document.mimeType)
         add(D.COLUMN_LAST_MODIFIED, document.updatedAt)
         add(D.COLUMN_SIZE, document.size)
-        add(D.COLUMN_FLAGS, flags)
+        add(D.COLUMN_FLAGS, document.flags)
 
         return this
     }
-
-    private fun resolveDocumentProjection(projection: Array<out String>?): Array<out String> {
-        return projection ?: DEFAULT_DOCUMENT_COLUMNS
-    }
-
-    private val String.requestWrite: Boolean
-        get() {
-            return contains("w", ignoreCase = true)
-        }
 }

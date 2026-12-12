@@ -1,31 +1,33 @@
 package com.github.kr328.clash.service.document
 
-import java.util.*
+import java.util.UUID
 
 data class Path(
     val uuid: UUID?,
     val scope: Scope?,
     val relative: List<String>?
 ) {
-    enum class Scope {
-        Configuration, Providers
+    enum class Scope(val id: String) {
+        Configuration("config.yaml"), Providers("providers")
     }
 
     override fun toString(): String {
-        if (uuid == null)
-            return "/"
+        if (uuid == null) return "/"
+        if (scope == null) return "/$uuid"
 
-        if (scope == null)
-            return "/$uuid"
+        val base = "/$uuid/${scope.id}"
+        return if (relative == null) base else "$base/${relative.joinToString("/")}"
+    }
 
-        val sc = when (scope) {
-            Scope.Configuration -> Paths.CONFIGURATION_ID
-            Scope.Providers -> Paths.PROVIDERS_ID
+    companion object {
+        fun resolve(path: String): Path {
+            val segments = path.split("/").filter { it.isNotBlank() && it != "." && it != ".." }
+            val uuid = segments.firstOrNull()?.let(UUID::fromString)
+            val scope = segments.getOrNull(1)?.let { id ->
+                Scope.entries.firstOrNull { it.id == id }
+                    ?: throw IllegalArgumentException("unknown scope $id")
+            }
+            return Path(uuid, scope, segments.drop(2).ifEmpty { null })
         }
-
-        if (relative == null)
-            return "/$uuid/$sc"
-
-        return "/$uuid/$sc/${relative.joinToString(separator = "/")}"
     }
 }

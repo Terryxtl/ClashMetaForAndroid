@@ -1,7 +1,7 @@
 package com.github.kr328.clash.service.document
 
 import android.content.Context
-import android.provider.DocumentsContract
+import android.provider.DocumentsContract.Document as D
 import com.github.kr328.clash.service.R
 import com.github.kr328.clash.service.data.ImportedDao
 import com.github.kr328.clash.service.data.Pending
@@ -21,36 +21,23 @@ class Picker(private val context: Context) {
         }
 
         if (path.scope == null) {
-            return listOf(Path.Scope.Configuration, Path.Scope.Providers).map {
+            return Path.Scope.entries.map {
                 pick(path.copy(scope = it), false)
             }
         }
 
-        val parent = pick(path, false)
-
-        if (parent !is FileDocument)
-            return emptyList()
-
-        return (parent.file.list() ?: emptyArray()).map {
-            pick(path.copy(relative = (path.relative ?: emptyList()) + it), false)
+        val children = pick(path, false).file?.list() ?: return emptyList()
+        return children.map {
+            pick(path.copy(relative = path.relative.orEmpty() + it), false)
         }
     }
 
     suspend fun pick(path: Path, writable: Boolean): Document {
-        if (path.uuid == null) {
-            return VirtualDocument(
-                "",
-                context.getString(R.string.clash_meta_for_android),
-                DocumentsContract.Document.MIME_TYPE_DIR,
-                0,
-                0,
-                setOf(Flag.Virtual),
-            )
-        }
+        if (path.uuid == null)
+            return Document("", context.getString(R.string.clash_meta_for_android))
 
-        if (writable) {
+        if (writable)
             cloneToPending(path.uuid)
-        }
 
         val imported = ImportedDao().queryByUUID(path.uuid)
         val pending = PendingDao().queryByUUID(path.uuid)
@@ -59,64 +46,35 @@ class Picker(private val context: Context) {
             if (writable)
                 throw IllegalArgumentException("invalid open mode")
 
-            return VirtualDocument(
-                id = path.uuid.toString(),
-                name = pending?.name ?: imported?.name
-                ?: throw FileNotFoundException("profile not found"),
-                mimeType = DocumentsContract.Document.MIME_TYPE_DIR,
-                size = 0,
-                updatedAt = 0,
-                flags = setOf(Flag.Virtual),
-            )
+            val name = pending?.name ?: imported?.name ?: throw FileNotFoundException("profile not found")
+            return Document(path.uuid.toString(), name)
         }
 
-        if (path.relative == null) {
-            if (path.scope == Path.Scope.Configuration) {
-                val type = pending?.type ?: imported?.type
-                ?: throw FileNotFoundException("profile not found")
-
-                if (writable && type != Profile.Type.File)
-                    throw IllegalArgumentException("invalid open mode")
-
-                val flags: Set<Flag> = if (type == Profile.Type.Url)
-                    emptySet()
-                else
-                    setOf(Flag.Writable)
-
-                return FileDocument(
-                    file = when {
-                        pending != null -> context.pendingDir.resolve(pending.uuid.toString())
-                        imported != null -> context.importedDir.resolve(imported.uuid.toString())
-                        else -> throw FileNotFoundException("profile not found")
-                    }.resolve("config.yaml"),
-                    flags = flags,
-                    idOverride = Paths.CONFIGURATION_ID,
-                    nameOverride = context.getString(R.string.configuration_yaml)
-                )
-            } else {
-                return FileDocument(
-                    file = when {
-                        pending != null -> context.pendingDir.resolve(pending.uuid.toString())
-                        imported != null -> context.importedDir.resolve(imported.uuid.toString())
-                        else -> throw FileNotFoundException("profile not found")
-                    }.resolve("providers"),
-                    idOverride = Paths.PROVIDERS_ID,
-                    nameOverride = context.getString(R.string.provider_files),
-                    flags = setOf(Flag.Virtual)
-                )
-            }
-        }
-
-        if (path.scope != Path.Scope.Providers)
+        if (path.relative != null && path.scope != Path.Scope.Providers)
             throw FileNotFoundException("invalid path")
 
-        return FileDocument(
-            file = when {
-                pending != null -> context.pendingDir.resolve(pending.uuid.toString())
-                imported != null -> context.importedDir.resolve(imported.uuid.toString())
-                else -> throw FileNotFoundException("profile not found")
-            }.resolve("providers").resolve(path.relative.joinToString(separator = "/")),
-            flags = setOf(Flag.Writable, Flag.Deletable)
+        val dir = when {
+            pending != null -> context.pendingDir.resolve(pending.uuid.toString())
+            imported != null -> context.importedDir.resolve(imported.uuid.toString())
+            else -> throw FileNotFoundException("profile not found")
+        }
+        val file = dir.resolve(path.scope.id)
+
+        if (path.relative != null) {
+            val child = file.resolve(path.relative.joinToString("/"))
+            return Document(child.name, child.name, child, D.FLAG_SUPPORTS_WRITE or D.FLAG_SUPPORTS_DELETE)
+        }
+
+        if (path.scope == Path.Scope.Providers)
+            return Document(path.scope.id, context.getString(R.string.provider_files), file)
+
+        val type = pending?.type ?: imported?.type ?: throw FileNotFoundException("profile not found")
+        if (writable && type != Profile.Type.File)
+            throw IllegalArgumentException("invalid open mode")
+
+        return Document(
+            path.scope.id, context.getString(R.string.configuration_yaml), file,
+            flags = if (type == Profile.Type.Url) 0 else D.FLAG_SUPPORTS_WRITE
         )
     }
 
