@@ -1,5 +1,8 @@
 -dontobfuscate
 
+# Framework-only fallback for process names on Android 21–27; its stub is compile-only.
+-dontwarn android.app.ActivityThread
+
 -assumenosideeffects class kotlin.jvm.internal.Intrinsics {
     public static void checkNotNull(...);
     public static void checkExpressionValueIsNotNull(...);
