@@ -1,7 +1,7 @@
 package com.github.kr328.clash.design.util
 
 import android.content.Context
-import com.github.kr328.clash.common.compat.preferredLocale
+import androidx.core.os.ConfigurationCompat
 import com.github.kr328.clash.core.model.Provider
 import com.github.kr328.clash.design.R
 import com.github.kr328.clash.service.model.Profile
@@ -42,7 +42,7 @@ fun Date.format(
     includeDate: Boolean = true,
     includeTime: Boolean = true,
 ): String {
-    val locale = context.resources.configuration.preferredLocale
+    val locale = ConfigurationCompat.getLocales(context.resources.configuration)[0]!!
 
     return when {
         includeDate && includeTime ->

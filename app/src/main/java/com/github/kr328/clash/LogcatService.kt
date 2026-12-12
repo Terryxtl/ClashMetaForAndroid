@@ -12,7 +12,7 @@ import android.os.IInterface
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import com.github.kr328.clash.common.compat.getColorCompat
+import androidx.core.content.ContextCompat
 import com.github.kr328.clash.common.compat.pendingIntentFlags
 import com.github.kr328.clash.common.compat.startForegroundCompat
 import com.github.kr328.clash.common.log.Log
@@ -139,7 +139,7 @@ class LogcatService : Service(), CoroutineScope by CoroutineScope(Dispatchers.De
         val notification = NotificationCompat
             .Builder(this, CHANNEL_ID)
             .setSmallIcon(com.github.kr328.clash.service.R.drawable.ic_logo_service)
-            .setColor(getColorCompat(com.github.kr328.clash.design.R.color.color_clash_light))
+            .setColor(ContextCompat.getColor(this, com.github.kr328.clash.design.R.color.color_clash_light))
             .setContentTitle(getString(com.github.kr328.clash.design.R.string.clash_logcat))
             .setContentText(getString(com.github.kr328.clash.design.R.string.running))
             .setContentIntent(

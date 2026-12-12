@@ -5,10 +5,10 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
 import com.github.kr328.clash.common.Global
 import com.github.kr328.clash.common.compat.pendingIntentFlags
-import com.github.kr328.clash.common.compat.startForegroundServiceCompat
 import com.github.kr328.clash.common.constants.Intents
 import com.github.kr328.clash.common.log.Log
 import com.github.kr328.clash.common.util.componentName
@@ -33,13 +33,13 @@ class ProfileReceiver : BroadcastReceiver() {
                     val service = Intent(Intents.ACTION_PROFILE_SCHEDULE_UPDATES)
                         .setComponent(ProfileWorker::class.componentName)
 
-                    context.startForegroundServiceCompat(service)
+                    ContextCompat.startForegroundService(context, service)
                 }
             }
             Intents.ACTION_PROFILE_REQUEST_UPDATE -> {
                 val redirect = intent.setComponent(ProfileWorker::class.componentName)
 
-                context.startForegroundServiceCompat(redirect)
+                ContextCompat.startForegroundService(context, redirect)
             }
         }
     }

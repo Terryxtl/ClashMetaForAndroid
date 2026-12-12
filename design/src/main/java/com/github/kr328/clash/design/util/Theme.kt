@@ -6,7 +6,6 @@ import android.util.AttributeSet
 import android.util.TypedValue
 import androidx.annotation.AttrRes
 import androidx.annotation.StyleRes
-import com.github.kr328.clash.common.compat.getDrawableCompat
 import com.github.kr328.clash.design.R
 
 interface ClickableScope {
@@ -18,7 +17,7 @@ interface ClickableScope {
 
 val Context.selectableItemBackground: Drawable?
     get() {
-        return getDrawableCompat(resolveThemedResourceId(android.R.attr.selectableItemBackground))
+        return getDrawable(resolveThemedResourceId(android.R.attr.selectableItemBackground))
     }
 
 fun Context.resolveClickableAttrs(

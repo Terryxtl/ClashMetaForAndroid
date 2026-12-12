@@ -7,7 +7,7 @@ import android.os.IBinder
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import com.github.kr328.clash.common.compat.getColorCompat
+import androidx.core.content.ContextCompat
 import com.github.kr328.clash.common.compat.pendingIntentFlags
 import com.github.kr328.clash.common.compat.startForegroundCompat
 import com.github.kr328.clash.common.constants.Components
@@ -118,7 +118,7 @@ class ProfileWorker : BaseService() {
         val notification = NotificationCompat.Builder(this, SERVICE_CHANNEL)
             .setContentTitle(getString(R.string.profile_updater))
             .setContentText(getString(R.string.running))
-            .setColor(getColorCompat(R.color.color_clash))
+            .setColor(ContextCompat.getColor(this, R.color.color_clash))
             .setSmallIcon(R.drawable.ic_logo_service)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -133,7 +133,7 @@ class ProfileWorker : BaseService() {
         val notification = NotificationCompat.Builder(this, STATUS_CHANNEL)
             .setContentTitle(getString(R.string.profile_updating))
             .setContentText(name)
-            .setColor(getColorCompat(R.color.color_clash))
+            .setColor(ContextCompat.getColor(this, R.color.color_clash))
             .setSmallIcon(R.drawable.ic_logo_service)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -161,7 +161,7 @@ class ProfileWorker : BaseService() {
         )
 
         return NotificationCompat.Builder(this, RESULT_CHANNEL)
-            .setColor(getColorCompat(R.color.color_clash))
+            .setColor(ContextCompat.getColor(this, R.color.color_clash))
             .setSmallIcon(R.drawable.ic_logo_service)
             .setOnlyAlertOnce(true)
             .setContentIntent(intent)

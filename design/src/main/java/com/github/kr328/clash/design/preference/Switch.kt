@@ -3,7 +3,6 @@ package com.github.kr328.clash.design.preference
 import android.view.View
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import com.github.kr328.clash.common.compat.getDrawableCompat
 import com.github.kr328.clash.design.databinding.PreferenceSwitchBinding
 import com.github.kr328.clash.design.util.layoutInflater
 import kotlinx.coroutines.Dispatchers
@@ -31,7 +30,7 @@ fun PreferenceScreen.switch(
         override var listener: OnChangedListener? = null
     }
 
-    if (icon != null) binding.iconView.background = context.getDrawableCompat(icon)
+    if (icon != null) binding.iconView.background = context.getDrawable(icon)
     binding.titleView.text = context.getString(title)
     if (summary != null) binding.summaryView.text = context.getString(summary)
 

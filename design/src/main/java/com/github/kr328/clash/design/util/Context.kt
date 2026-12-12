@@ -7,27 +7,18 @@ import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.annotation.DimenRes
 import androidx.annotation.StringRes
-import com.github.kr328.clash.common.compat.fromHtmlCompat
+import androidx.core.text.HtmlCompat
 
 val Context.layoutInflater: LayoutInflater
     get() = LayoutInflater.from(this)
 
 val Context.root: ViewGroup?
-    get() {
-        return when (this) {
-            is Activity -> {
-                findViewById(android.R.id.content)
-            }
-            else -> {
-                null
-            }
-        }
-    }
+    get() = (this as? Activity)?.findViewById(android.R.id.content)
 
 fun Context.getPixels(@DimenRes resId: Int): Int {
     return resources.getDimensionPixelSize(resId)
 }
 
 fun Context.getHtml(@StringRes resId: Int): Spanned {
-    return fromHtmlCompat(getString(resId))
+    return HtmlCompat.fromHtml(getString(resId), HtmlCompat.FROM_HTML_MODE_COMPACT)
 }

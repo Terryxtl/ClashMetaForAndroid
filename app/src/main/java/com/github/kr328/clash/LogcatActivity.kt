@@ -7,7 +7,7 @@ import android.net.Uri
 import android.os.IBinder
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
-import com.github.kr328.clash.common.compat.startForegroundServiceCompat
+import androidx.core.content.ContextCompat
 import com.github.kr328.clash.common.log.Log
 import com.github.kr328.clash.common.util.fileName
 import com.github.kr328.clash.common.util.intent
@@ -96,7 +96,7 @@ class LogcatActivity : BaseActivity<LogcatDesign>() {
 
         setContentDesign(design)
 
-        startForegroundServiceCompat(LogcatService::class.intent)
+        ContextCompat.startForegroundService(this, LogcatService::class.intent)
 
         val logcat = bindLogcatService()
         val ticker = ticker(500)

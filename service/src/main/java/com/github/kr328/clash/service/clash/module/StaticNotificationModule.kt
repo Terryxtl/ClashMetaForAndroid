@@ -6,7 +6,7 @@ import android.content.Intent
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import com.github.kr328.clash.common.compat.getColorCompat
+import androidx.core.content.ContextCompat
 import com.github.kr328.clash.common.compat.pendingIntentFlags
 import com.github.kr328.clash.common.compat.startForegroundCompat
 import com.github.kr328.clash.common.constants.Components
@@ -19,7 +19,7 @@ internal fun Service.statusNotification() =
     NotificationCompat.Builder(this, StaticNotificationModule.CHANNEL_ID)
         .setSmallIcon(R.drawable.ic_logo_service)
         .setOngoing(true)
-        .setColor(getColorCompat(R.color.color_clash))
+        .setColor(ContextCompat.getColor(this, R.color.color_clash))
         .setOnlyAlertOnce(true)
         .setShowWhen(false)
 

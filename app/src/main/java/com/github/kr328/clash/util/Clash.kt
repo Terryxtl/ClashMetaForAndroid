@@ -3,7 +3,7 @@ package com.github.kr328.clash.util
 import android.content.Context
 import android.content.Intent
 import android.net.VpnService
-import com.github.kr328.clash.common.compat.startForegroundServiceCompat
+import androidx.core.content.ContextCompat
 import com.github.kr328.clash.common.constants.Intents
 import com.github.kr328.clash.common.util.intent
 import com.github.kr328.clash.design.store.UiStore
@@ -19,9 +19,9 @@ fun Context.startClashService(): Intent? {
         if (vpnRequest != null)
             return vpnRequest
 
-        startForegroundServiceCompat(TunService::class.intent)
+        ContextCompat.startForegroundService(this, TunService::class.intent)
     } else {
-        startForegroundServiceCompat(ClashService::class.intent)
+        ContextCompat.startForegroundService(this, ClashService::class.intent)
     }
 
     return null

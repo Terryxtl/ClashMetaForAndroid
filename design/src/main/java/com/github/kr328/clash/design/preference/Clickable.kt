@@ -3,7 +3,6 @@ package com.github.kr328.clash.design.preference
 import android.view.View
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import com.github.kr328.clash.common.compat.getDrawableCompat
 import com.github.kr328.clash.design.databinding.PreferenceClickableBinding
 import com.github.kr328.clash.design.util.layoutInflater
 
@@ -44,7 +43,7 @@ fun PreferenceScreen.clickable(
 
     binding.titleView.text = context.getText(title)
     if (icon != null) {
-        binding.iconView.background = context.getDrawableCompat(icon)
+        binding.iconView.background = context.getDrawable(icon)
         binding.iconView.visibility = if (binding.iconView.background == null) View.GONE else View.VISIBLE
     }
     impl.summary = summary?.let { context.getText(it) }

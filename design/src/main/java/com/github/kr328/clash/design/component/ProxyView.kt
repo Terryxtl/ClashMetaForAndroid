@@ -5,7 +5,6 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
 import android.view.View
-import com.github.kr328.clash.common.compat.getDrawableCompat
 
 class ProxyView(
     context: Context,
@@ -13,7 +12,7 @@ class ProxyView(
 ) : View(context) {
 
     init {
-        background = context.getDrawableCompat(config.clickableBackground)
+        background = context.getDrawable(config.clickableBackground)
     }
 
     var state: ProxyViewState? = null

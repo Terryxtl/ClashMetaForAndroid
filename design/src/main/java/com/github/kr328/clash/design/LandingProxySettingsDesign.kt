@@ -3,7 +3,6 @@ package com.github.kr328.clash.design
 import android.content.Context
 import android.view.View
 import android.widget.LinearLayout
-import com.github.kr328.clash.common.compat.getDrawableCompat
 import com.github.kr328.clash.design.databinding.DesignSettingsCommonBinding
 import com.github.kr328.clash.design.databinding.PreferenceClickableBinding
 import com.github.kr328.clash.design.databinding.PreferenceLandingProxyBinding
@@ -153,7 +152,7 @@ class LandingProxySettingsDesign(
 
         val add = PreferenceClickableBinding.inflate(context.layoutInflater, proxyList, false)
 
-        add.iconView.background = context.getDrawableCompat(R.drawable.ic_baseline_add)
+        add.iconView.background = context.getDrawable(R.drawable.ic_baseline_add)
         add.titleView.text = context.getString(R.string.landing_proxy_add)
         add.summaryView.visibility = View.GONE
         add.root.setOnClickListener {
