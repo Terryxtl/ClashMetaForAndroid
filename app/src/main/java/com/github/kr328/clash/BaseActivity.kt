@@ -4,6 +4,7 @@ import android.app.ActivityManager
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
+import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.getSystemService
@@ -21,7 +22,6 @@ import com.github.kr328.clash.design.util.resolveThemedColor
 import com.github.kr328.clash.design.util.showExceptionToast
 import com.github.kr328.clash.remote.Broadcasts
 import com.github.kr328.clash.remote.Remote
-import com.github.kr328.clash.util.ActivityResultLifecycle
 import com.github.kr328.clash.util.ApplicationObserver
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
@@ -84,12 +84,15 @@ abstract class BaseActivity<D : Design<*>> : AppCompatActivity(),
     ): O = withContext(Dispatchers.Main) {
         val requestKey = nextRequestKey.getAndIncrement().toString()
 
-        ActivityResultLifecycle().use { lifecycle, start ->
+        var launcher: ActivityResultLauncher<I>? = null
+        try {
             suspendCoroutine { c ->
-                activityResultRegistry.register(requestKey, lifecycle, contracts) {
-                    c.resume(it)
-                }.apply { start() }.launch(input)
+                val request = activityResultRegistry.register(requestKey, contracts) { c.resume(it) }
+                launcher = request
+                request.launch(input)
             }
+        } finally {
+            launcher?.unregister()
         }
     }
 
