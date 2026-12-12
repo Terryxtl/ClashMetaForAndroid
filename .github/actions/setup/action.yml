@@ -1,0 +1,39 @@
+name: Set up CMFA
+description: Prepare Java, optional Gradle, and the patched Android Go toolchain.
+inputs:
+  gradle:
+    description: Set up Gradle for APK builds.
+    default: 'true'
+runs:
+  using: composite
+  steps:
+    - name: Setup Java
+      uses: actions/setup-java@v5
+      with:
+        distribution: "temurin"
+        java-version: 21
+
+    - name: Setup Gradle
+      if: inputs.gradle == 'true'
+      uses: gradle/actions/setup-gradle@v5
+
+    - name: Setup Go
+      uses: actions/setup-go@4a3601121dd01d1626a1e23e37211e3254c1c06c
+      with:
+        go-download-base-url: 'https://github.com/MetaCubeX/go/releases/download/build'
+        go-version: '1.26'
+
+    - name: Apply Patches
+      shell: bash
+      run: |
+        cd $(go env GOROOT)
+        for p in $GITHUB_WORKSPACE/.github/patch/*.patch; do patch --verbose -p 1 < "$p"; done
+
+    - uses: actions/cache@v5
+      with:
+        path: |
+          ~/.cache/go-build
+          ~/go/pkg/mod
+        key: ${{ runner.os }}-go-${{ hashFiles('**/go.sum') }}
+        restore-keys: |
+          ${{ runner.os }}-go-
