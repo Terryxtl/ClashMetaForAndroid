@@ -1,4 +1,4 @@
-import java.net.URL
+import java.net.URI
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 
@@ -22,23 +22,21 @@ dependencies {
     implementation(libs.quickie.bundled)
 }
 
-val geoFilesDownloadDir = "src/main/assets"
-
-task("downloadGeoFiles") {
-
-    val geoFilesUrls = mapOf(
-        "https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/geoip.metadb" to "geoip.metadb",
-        "https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/geosite.dat" to "geosite.dat",
-        "https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/GeoLite2-ASN.mmdb" to "ASN.mmdb",
-        "https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/BundleMRS.7z" to "BundleMRS.7z",
+val geoFilesDownloadDir = file("src/main/assets")
+val downloadGeoFiles = tasks.register("downloadGeoFiles") {
+    val base = "https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest"
+    val assets = mapOf(
+        "geoip.metadb" to "geoip.metadb",
+        "geosite.dat" to "geosite.dat",
+        "GeoLite2-ASN.mmdb" to "ASN.mmdb",
+        "BundleMRS.7z" to "BundleMRS.7z",
     )
 
     doLast {
-        geoFilesUrls.forEach { (downloadUrl, outputFileName) ->
-            val url = URL(downloadUrl)
-            val outputPath = file("$geoFilesDownloadDir/$outputFileName")
-            outputPath.parentFile.mkdirs()
-            url.openStream().use { input ->
+        geoFilesDownloadDir.mkdirs()
+        assets.forEach { (name, outputFileName) ->
+            val outputPath = geoFilesDownloadDir.resolve(outputFileName)
+            URI.create("$base/$name").toURL().openStream().use { input ->
                 Files.copy(input, outputPath.toPath(), StandardCopyOption.REPLACE_EXISTING)
                 println("$outputFileName downloaded to $outputPath")
             }
@@ -46,16 +44,10 @@ task("downloadGeoFiles") {
     }
 }
 
-afterEvaluate {
-    val downloadGeoFilesTask = tasks["downloadGeoFiles"]
-
-    tasks.forEach {
-        if (it.name.startsWith("assemble")) {
-            it.dependsOn(downloadGeoFilesTask)
-        }
-    }
+tasks.configureEach {
+    if (name.startsWith("assemble")) dependsOn(downloadGeoFiles)
 }
 
 tasks.getByName("clean", type = Delete::class) {
-    delete(file("release"), file(geoFilesDownloadDir))
+    delete(file("release"), geoFilesDownloadDir)
 }

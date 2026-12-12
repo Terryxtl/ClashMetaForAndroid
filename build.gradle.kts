@@ -1,6 +1,6 @@
 import com.android.build.gradle.AppExtension
 import com.android.build.gradle.BaseExtension
-import java.net.URL
+import java.net.URI
 import java.util.Properties
 
 buildscript {
@@ -37,9 +37,7 @@ subprojects {
     apply(plugin = if (isApp) "com.android.application" else "com.android.library")
 
     extensions.configure<BaseExtension> {
-        dataBinding {
-            isEnabled = isApp || project.name == "design"
-        }
+        dataBinding.enable = isApp || project.name == "design"
         defaultConfig {
             if (isApp) {
                 applicationId = localProperties.getProperty("custom.application.id")
@@ -154,14 +152,14 @@ subprojects {
 }
 
 task("clean", type = Delete::class) {
-    delete(rootProject.buildDir)
+    delete(rootProject.layout.buildDirectory)
 }
 
 tasks.wrapper {
     distributionType = Wrapper.DistributionType.ALL
 
     doLast {
-        val sha256 = URL("$distributionUrl.sha256").openStream()
+        val sha256 = URI.create("$distributionUrl.sha256").toURL().openStream()
             .use { it.reader().readText().trim() }
 
         file("gradle/wrapper/gradle-wrapper.properties")
