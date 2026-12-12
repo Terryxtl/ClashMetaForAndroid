@@ -10,6 +10,7 @@ import androidx.core.content.getSystemService
 import com.github.kr328.clash.common.compat.configureSystemBars
 import com.github.kr328.clash.common.compat.setLightNavigationBarCompat
 import com.github.kr328.clash.common.compat.setLightStatusBarsCompat
+import com.github.kr328.clash.common.util.ticker
 import com.github.kr328.clash.core.bridge.ClashException
 import com.github.kr328.clash.design.Design
 import com.github.kr328.clash.design.model.DarkMode
@@ -52,12 +53,16 @@ abstract class BaseActivity<D : Design<*>> : AppCompatActivity(),
     protected suspend fun <R> handleRequests(
         design: Design<R>,
         onEvent: suspend (Event) -> Unit = {},
+        tickMillis: Long = 60_000L,
+        onTick: (suspend () -> Unit)? = null,
         onRequest: suspend (R) -> Unit,
     ) {
+        val ticks = onTick?.let { ticker(tickMillis) }
         while (isActive) {
             select<Unit> {
                 events.onReceive(onEvent)
                 design.requests.onReceive(onRequest)
+                if (activityStarted && ticks != null) ticks.onReceive { onTick() }
             }
         }
     }

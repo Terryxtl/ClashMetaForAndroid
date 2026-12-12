@@ -9,9 +9,7 @@ import com.github.kr328.clash.design.util.showExceptionToast
 import com.github.kr328.clash.service.model.Profile
 import com.github.kr328.clash.util.withProfile
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.selects.select
 import com.github.kr328.clash.design.R
 
 class PropertiesActivity : BaseActivity<PropertiesDesign>() {
@@ -36,34 +34,29 @@ class PropertiesActivity : BaseActivity<PropertiesDesign>() {
             withProfile { release(uuid) }
         }
 
-        while (isActive) {
-            select<Unit> {
-                events.onReceive {
-                    when (it) {
-                        Event.ActivityStop -> {
-                            val profile = design.profile
+        handleRequests(design, onEvent = {
+            when (it) {
+                Event.ActivityStop -> {
+                    val profile = design.profile
 
-                            if (!canceled && profile != original) {
-                                withProfile {
-                                    patch(profile.uuid, profile.name, profile.source, profile.interval, profile.ageSecretKey)
-                                }
-                            }
+                    if (!canceled && profile != original) {
+                        withProfile {
+                            patch(profile.uuid, profile.name, profile.source, profile.interval, profile.ageSecretKey)
                         }
-                        Event.ServiceRecreated -> {
-                            finish()
-                        }
-                        else -> Unit
                     }
                 }
-                design.requests.onReceive {
-                    when (it) {
-                        PropertiesDesign.Request.BrowseFiles -> {
-                            startActivity(FilesActivity::class.intent.setUUID(uuid))
-                        }
-                        PropertiesDesign.Request.Commit -> {
-                            design.verifyAndCommit()
-                        }
-                    }
+                Event.ServiceRecreated -> {
+                    finish()
+                }
+                else -> Unit
+            }
+        }) {
+            when (it) {
+                PropertiesDesign.Request.BrowseFiles -> {
+                    startActivity(FilesActivity::class.intent.setUUID(uuid))
+                }
+                PropertiesDesign.Request.Commit -> {
+                    design.verifyAndCommit()
                 }
             }
         }

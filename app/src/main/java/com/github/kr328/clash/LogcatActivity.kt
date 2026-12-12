@@ -11,7 +11,6 @@ import androidx.core.content.ContextCompat
 import com.github.kr328.clash.common.log.Log
 import com.github.kr328.clash.common.util.fileName
 import com.github.kr328.clash.common.util.intent
-import com.github.kr328.clash.common.util.ticker
 import com.github.kr328.clash.core.model.LogMessage
 import com.github.kr328.clash.design.LogcatDesign
 import com.github.kr328.clash.design.dialog.withModelProgressBar
@@ -23,7 +22,6 @@ import com.github.kr328.clash.log.readLogMessages
 import com.github.kr328.clash.util.logsDir
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.isActive
-import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withContext
 import java.io.OutputStreamWriter
 import kotlin.coroutines.resume
@@ -99,34 +97,18 @@ class LogcatActivity : BaseActivity<LogcatDesign>() {
         ContextCompat.startForegroundService(this, LogcatService::class.intent)
 
         val logcat = bindLogcatService()
-        val ticker = ticker(500)
-
         var initial = true
 
-        while (isActive) {
-            select<Unit> {
-                events.onReceive {
-
-                }
-                design.requests.onReceive {
-                    when (it) {
-                        LogcatDesign.Request.Close -> {
-                            stopService(LogcatService::class.intent)
-                            startActivity(LogsActivity::class.intent)
-                            finish()
-                        }
-                        else -> Unit
-                    }
-                }
-                if (activityStarted) {
-                    ticker.onReceive {
-                        val snapshot = logcat.snapshot(initial) ?: return@onReceive
-
-                        design.patchMessages(snapshot.messages, snapshot.removed, snapshot.appended)
-
-                        initial = false
-                    }
-                }
+        handleRequests(design, tickMillis = 500, onTick = {
+            logcat.snapshot(initial)?.let { snapshot ->
+                design.patchMessages(snapshot.messages, snapshot.removed, snapshot.appended)
+                initial = false
+            }
+        }) {
+            if (it == LogcatDesign.Request.Close) {
+                stopService(LogcatService::class.intent)
+                startActivity(LogsActivity::class.intent)
+                finish()
             }
         }
     }
