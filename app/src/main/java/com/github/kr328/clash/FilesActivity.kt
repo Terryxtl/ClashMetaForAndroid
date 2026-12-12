@@ -12,7 +12,6 @@ import com.github.kr328.clash.design.FilesDesign
 import com.github.kr328.clash.design.util.showExceptionToast
 import com.github.kr328.clash.remote.FilesClient
 import com.github.kr328.clash.service.model.Profile
-import com.github.kr328.clash.util.fileName
 import com.github.kr328.clash.util.withProfile
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.selects.select
@@ -83,13 +82,11 @@ class FilesActivity : BaseActivity<FilesDesign>() {
                                 )
 
                                 if (uri != null) {
-                                    if (it.file == null) {
-                                        val name = design.requestFileName(uri.fileName ?: "File")
-
-                                        client.importDocument(stack.last(), uri, name)
-                                    } else {
-                                        client.copyDocument(it.file!!.id, uri)
+                                    val target = it.file?.id ?: run {
+                                        val name = design.requestFileName(uri.schemeSpecificPart?.substringAfterLast('/') ?: "File")
+                                        "${stack.last()}/$name"
                                     }
+                                    client.copyDocument(uri, client.buildDocumentUri(target))
                                 }
                             }
                             is FilesDesign.Request.ExportFile -> {
@@ -99,7 +96,7 @@ class FilesActivity : BaseActivity<FilesDesign>() {
                                 )
 
                                 if (uri != null) {
-                                    client.copyDocument(uri, it.file.id)
+                                    client.copyDocument(client.buildDocumentUri(it.file.id), uri)
                                 }
                             }
                         }
@@ -123,16 +120,10 @@ class FilesActivity : BaseActivity<FilesDesign>() {
     }
 
     private suspend fun FilesDesign.fetch(client: FilesClient, stack: Stack<String>, root: String) {
-        val documentId = stack.lastOrNull() ?: root
-        val files = if (stack.empty()) {
-            val list = client.list(documentId)
-            val config = list.firstOrNull { it.id.endsWith("config.yaml") }
+        val files = client.list(stack.lastOrNull() ?: root)
+        val atRoot = stack.empty()
+        val config = if (atRoot) files.firstOrNull { it.id.endsWith("config.yaml") } else null
 
-            if (config == null || config.size > 0) list else listOf(config)
-        } else {
-            client.list(documentId)
-        }
-
-        swapFiles(files, stack.empty())
+        swapFiles(if (config != null && config.size <= 0) listOf(config) else files, atRoot)
     }
 }

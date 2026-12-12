@@ -6,9 +6,9 @@ import android.content.Context
 import android.net.Uri
 import com.github.kr328.clash.common.constants.Authorities
 import com.github.kr328.clash.design.model.File
-import com.github.kr328.clash.util.copyContentTo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.FileNotFoundException
 import android.provider.DocumentsContract as DC
 
 class FilesClient(private val context: Context) {
@@ -50,32 +50,13 @@ class FilesClient(private val context: Context) {
         DC.deleteDocument(context.contentResolver, uri)
     }
 
-    suspend fun importDocument(
-        parentDocumentId: String,
-        source: Uri,
-        name: String
-    ) = withContext(Dispatchers.IO) {
-        val target = buildDocumentUri("$parentDocumentId/$name")
-
-        context.contentResolver.copyContentTo(source, target)
-    }
-
-    suspend fun copyDocument(
-        documentId: String,
-        source: Uri
-    ) {
-        val target = buildDocumentUri(documentId)
-
-        context.contentResolver.copyContentTo(source, target)
-    }
-
-    suspend fun copyDocument(
-        target: Uri,
-        documentId: String
-    ) {
-        val source = buildDocumentUri(documentId)
-
-        context.contentResolver.copyContentTo(source, target)
+    suspend fun copyDocument(source: Uri, target: Uri) = withContext(Dispatchers.IO) {
+        val resolver = context.contentResolver
+        (resolver.openInputStream(source) ?: throw FileNotFoundException("$source not found")).use { input ->
+            (resolver.openOutputStream(target, "rwt") ?: throw FileNotFoundException("$target not found")).use { output ->
+                input.copyTo(output)
+            }
+        }
     }
 
     fun buildDocumentUri(documentId: String): Uri {
