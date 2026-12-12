@@ -18,7 +18,6 @@ import com.github.kr328.clash.service.util.generateProfileUUID
 import com.github.kr328.clash.service.util.importedDir
 import com.github.kr328.clash.service.util.pendingDir
 import com.github.kr328.clash.service.util.profileLastModified
-import com.github.kr328.clash.service.util.sendProfileChanged
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -26,6 +25,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import java.io.File
 import java.io.FileNotFoundException
 import java.util.*
 
@@ -99,50 +99,39 @@ class ProfileManager(private val context: Context) : IProfileManager,
     override suspend fun patch(uuid: UUID, name: String, source: String, interval: Long, ageSecretKey: String?) {
         val pending = PendingDao().queryByUUID(uuid)
 
-        if (pending == null) {
+        val type = pending?.type ?: run {
             val imported = ImportedDao().queryByUUID(uuid)
                 ?: throw FileNotFoundException("profile $uuid not found")
 
             cloneImportedFiles(uuid)
-
-            PendingDao().insert(
-                Pending(
-                    uuid = imported.uuid,
-                    name = name,
-                    type = imported.type,
-                    source = source,
-                    interval = interval,
-                    upload = 0,
-                    total = 0,
-                    download = 0,
-                    expire = 0,
-                    ageSecretKey = ageSecretKey,
-                )
-            )
-        } else {
-            val newPending = pending.copy(
-                name = name,
-                source = source,
-                interval = interval,
-                upload = 0,
-                total = 0,
-                download = 0,
-                expire = 0,
-                ageSecretKey = ageSecretKey,
-            )
-
-            PendingDao().update(newPending)
+            imported.type
         }
+
+        val edited = Pending(
+            uuid = uuid,
+            name = name,
+            type = type,
+            source = source,
+            interval = interval,
+            upload = 0,
+            total = 0,
+            download = 0,
+            expire = 0,
+            createdAt = pending?.createdAt ?: System.currentTimeMillis(),
+            ageSecretKey = ageSecretKey,
+        )
+
+        if (pending == null) PendingDao().insert(edited) else PendingDao().update(edited)
     }
 
     override suspend fun update(uuid: UUID) {
-        scheduleUpdate(uuid, true)
+        ImportedDao().queryByUUID(uuid)?.let { ProfileReceiver.schedule(context, it) }
     }
 
     override suspend fun commit(uuid: UUID, callback: IFetchObserver?) {
         ProfileProcessor.apply(context, uuid, callback)
 
-        scheduleUpdate(uuid, false)
+        ImportedDao().queryByUUID(uuid)?.let { ProfileReceiver.scheduleNext(context, it) }
     }
 
     override suspend fun release(uuid: UUID) {
@@ -157,26 +146,18 @@ class ProfileManager(private val context: Context) : IProfileManager,
         ProfileProcessor.delete(context, uuid)
     }
 
-    override suspend fun queryByUUID(uuid: UUID): Profile? {
-        return resolveProfile(uuid)
-    }
-
     override suspend fun queryAll(): List<Profile> {
         val uuids = withContext(Dispatchers.IO) {
             (ImportedDao().queryAllUUIDs() + PendingDao().queryAllUUIDs()).distinct()
         }
 
-        return uuids.mapNotNull { resolveProfile(it) }
+        return uuids.mapNotNull { queryByUUID(it) }
     }
 
     override suspend fun queryActive(): Profile? {
         val active = store.activeProfile ?: return null
 
-        return if (ImportedDao().exists(active)) {
-            resolveProfile(active)
-        } else {
-            null
-        }
+        return if (ImportedDao().exists(active)) queryByUUID(active) else null
     }
 
     override suspend fun setActive(profile: Profile) {
@@ -188,15 +169,8 @@ class ProfileManager(private val context: Context) : IProfileManager,
         scope: Rule.Scope,
         name: String,
         effective: Boolean,
-    ): RuleList? {
-        val imported = ImportedDao().queryByUUID(uuid)
-            ?: throw ClashException("profile $uuid not found")
-        val dir = context.importedDir.resolve(uuid.toString())
-        val secretKey = imported.ageSecretKey?.takeIf { it.isNotBlank() }
-
-        return withContext(Dispatchers.IO) {
-            Clash.queryRules(dir, secretKey, ruleSettings(effective), scope, name)?.let(::RuleList)
-        }
+    ): RuleList? = withRuleSettings(uuid, effective) { dir, key, settings ->
+        Clash.queryRules(dir, key, settings, scope, name)?.let(::RuleList)
     }
 
     override suspend fun matchRules(
@@ -205,14 +179,22 @@ class ProfileManager(private val context: Context) : IProfileManager,
         name: String,
         effective: Boolean,
         target: String,
-    ): RuleMatch? {
+    ): RuleMatch? = withRuleSettings(uuid, effective) { dir, key, settings ->
+        Clash.matchRules(dir, key, settings, scope, name, target)
+    }
+
+    private suspend fun <T> withRuleSettings(
+        uuid: UUID,
+        effective: Boolean,
+        query: (File, String?, String?) -> T,
+    ): T {
         val imported = ImportedDao().queryByUUID(uuid)
             ?: throw ClashException("profile $uuid not found")
         val dir = context.importedDir.resolve(uuid.toString())
         val secretKey = imported.ageSecretKey?.takeIf { it.isNotBlank() }
 
         return withContext(Dispatchers.IO) {
-            Clash.matchRules(dir, secretKey, ruleSettings(effective), scope, name, target)
+            query(dir, secretKey, ruleSettings(effective))
         }
     }
 
@@ -234,31 +216,23 @@ class ProfileManager(private val context: Context) : IProfileManager,
         }.toString()
     }
 
-    private suspend fun resolveProfile(uuid: UUID): Profile? {
+    override suspend fun queryByUUID(uuid: UUID): Profile? {
         val imported = ImportedDao().queryByUUID(uuid)
         val pending = PendingDao().queryByUUID(uuid)
 
         val active = store.activeProfile
-        val name = pending?.name ?: imported?.name ?: return null
-        val type = pending?.type ?: imported?.type ?: return null
-        val source = pending?.source ?: imported?.source ?: return null
-        val interval = pending?.interval ?: imported?.interval ?: return null
-        val upload = pending?.upload ?: imported?.upload ?: return null
-        val download = pending?.download ?: imported?.download ?: return null
-        val total = pending?.total ?: imported?.total ?: return null
-        val expire = pending?.expire ?: imported?.expire ?: return null
 
         return Profile(
             uuid = uuid,
-            name = name,
-            type = type,
-            source = source,
+            name = pending?.name ?: imported?.name ?: return null,
+            type = pending?.type ?: imported?.type ?: return null,
+            source = pending?.source ?: imported?.source ?: return null,
             active = active != null && imported?.uuid == active,
-            interval = interval,
-            upload = upload,
-            download = download,
-            total = total,
-            expire = expire,
+            interval = pending?.interval ?: imported?.interval ?: return null,
+            upload = pending?.upload ?: imported?.upload ?: return null,
+            download = pending?.download ?: imported?.download ?: return null,
+            total = pending?.total ?: imported?.total ?: return null,
+            expire = pending?.expire ?: imported?.expire ?: return null,
             updatedAt = resolveUpdatedAt(uuid),
             imported = imported != null,
             pending = pending != null,
@@ -282,15 +256,5 @@ class ProfileManager(private val context: Context) : IProfileManager,
         t.deleteRecursively()
 
         s.copyRecursively(t)
-    }
-
-    private suspend fun scheduleUpdate(uuid: UUID, startImmediately: Boolean) {
-        val imported = ImportedDao().queryByUUID(uuid) ?: return
-
-        if (startImmediately) {
-            ProfileReceiver.schedule(context, imported)
-        } else {
-            ProfileReceiver.scheduleNext(context, imported)
-        }
     }
 }
