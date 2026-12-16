@@ -1,6 +1,7 @@
 package com.github.kr328.clash.service.store
 
 import android.content.Context
+import android.os.Build
 import com.github.kr328.clash.common.store.Store
 import com.github.kr328.clash.service.PreferenceProvider
 import com.github.kr328.clash.service.model.AccessControlMode
@@ -9,6 +10,8 @@ import com.github.kr328.clash.service.model.LandingProxyEntry
 import com.github.kr328.clash.service.model.LandingProxyType
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import java.util.*
 
 class ServiceStore(context: Context) {
@@ -75,6 +78,38 @@ class ServiceStore(context: Context) {
         key = "kill_switch",
         defaultValue = false
     )
+
+    var tailscaleEnabled by store.boolean(
+        key = "tailscale_enabled",
+        defaultValue = false
+    )
+
+    var tailscaleAuthKey by store.string(
+        key = "tailscale_auth_key",
+        defaultValue = ""
+    )
+
+    var tailscaleRules by store.boolean(
+        key = "tailscale_rules",
+        defaultValue = true
+    )
+
+    /**
+     * The Tailscale node as JSON for [com.github.kr328.clash.core.Clash.setTailscale],
+     * or null when it is off.
+     */
+    fun tailscaleJson(): String? {
+        val authKey = tailscaleAuthKey.trim()
+
+        if (!tailscaleEnabled || authKey.isEmpty())
+            return null
+
+        return buildJsonObject {
+            put("authKey", authKey)
+            put("hostname", Build.MODEL)
+            put("rules", tailscaleRules)
+        }.toString()
+    }
 
     var landingFrontGroup by store.string(
         key = "landing_front_group",

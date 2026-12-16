@@ -194,6 +194,14 @@ object Clash {
     }
 
     /**
+     * Set the Tailscale node joined by subsequent [load] calls, as JSON,
+     * or clear it with null.
+     */
+    fun setTailscale(json: String?) {
+        Bridge.nativeSetTailscale(json)?.let { throw ClashException(it) }
+    }
+
+    /**
      * List rules of the profile at [path] as the profile defines them, without
      * loading it into the core.
      *

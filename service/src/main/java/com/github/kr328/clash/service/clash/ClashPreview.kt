@@ -69,6 +69,7 @@ object ClashPreview {
             val dir = context.importedDir.resolve(active.uuid.toString())
             val landing = store.landingProxyJson()
             val bypassChina = store.bypassChinaNetwork
+            val tailscale = store.tailscaleJson()
 
             val key = listOf(
                 uuid.toString(),
@@ -76,6 +77,7 @@ object ClashPreview {
                 active.ageSecretKey.orEmpty(),
                 landing.orEmpty(),
                 bypassChina.toString(),
+                tailscale.orEmpty(),
                 Clash.queryOverride(Clash.OverrideSlot.Persist).toString(),
                 Clash.queryOverride(Clash.OverrideSlot.Session).toString(),
             ).joinToString("\u0000")
@@ -89,7 +91,7 @@ object ClashPreview {
             loadedKey = null
 
             Clash.reset()
-            active.loadIntoClash(dir, landing, bypassChina, preview = true)
+            active.loadIntoClash(dir, landing, bypassChina, tailscale, preview = true)
 
             loadedKey = key
 

@@ -51,6 +51,15 @@ func setLandingProxy(content C.c_string) *C.char {
 	return marshalError(config.SetLandingProxy(C.GoString(content)))
 }
 
+//export setTailscale
+func setTailscale(content C.c_string) *C.char {
+	if content == nil {
+		return marshalError(config.SetTailscale(""))
+	}
+
+	return marshalError(config.SetTailscale(C.GoString(content)))
+}
+
 //export setBypassChina
 func setBypassChina(enabled C.int) {
 	config.SetBypassChina(enabled != 0)

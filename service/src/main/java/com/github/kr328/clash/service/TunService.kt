@@ -396,6 +396,11 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
                 }
             }
 
+            // The list above leaves out ULAs, tailnet IPv6 addresses among them
+            if (ipv6 && store.tailscaleJson() != null) {
+                addRoute(TAILNET_IP6, 48)
+            }
+
             // Route of virtual DNS
             addRoute(TUN_DNS, 32)
             if (ipv6) {
@@ -437,6 +442,7 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
         private const val TUN_DNS6 = TUN_PORTAL6
         private const val NET_ANY = "0.0.0.0"
         private const val NET_ANY6 = "::"
+        private const val TAILNET_IP6 = "fd7a:115c:a1e0::"
 
         private val HTTP_PROXY_LOCAL_LIST: List<String> = listOf(
             "localhost",

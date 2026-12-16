@@ -205,14 +205,17 @@ class ProfileManager(private val context: Context) : IProfileManager,
 
         val landing = store.landingProxyJson()
         val bypassChina = store.bypassChinaNetwork
+        val tailscale = store.tailscaleJson()
 
-        if (landing == null && !bypassChina)
+        if (landing == null && !bypassChina && tailscale == null)
             return null
 
         return buildJsonObject {
             if (landing != null)
                 put("landing", Json.parseToJsonElement(landing))
             put("bypassChina", bypassChina)
+            if (tailscale != null)
+                put("tailscale", Json.parseToJsonElement(tailscale))
         }.toString()
     }
 

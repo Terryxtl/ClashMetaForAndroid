@@ -54,7 +54,8 @@ class ConfigurationModule(service: Service) : Module<String>(service) {
 
                 active.loadIntoClash(
                     service.importedDir.resolve(active.uuid.toString()),
-                    store.landingProxyJson(), store.bypassChinaNetwork, preview = false
+                    store.landingProxyJson(), store.bypassChinaNetwork, store.tailscaleJson(),
+                    preview = false
                 )
 
                 StatusProvider.currentProfile = active.name

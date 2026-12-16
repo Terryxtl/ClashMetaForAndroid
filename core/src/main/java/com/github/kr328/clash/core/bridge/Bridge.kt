@@ -38,6 +38,7 @@ object Bridge {
     external fun nativeLoad(completable: CompletableDeferred<Unit>, path: String, preview: Boolean)
     external fun nativeSetLandingProxy(content: String?): String?
     external fun nativeSetBypassChina(enabled: Boolean)
+    external fun nativeSetTailscale(content: String?): String?
     external fun nativeQueryRules(path: String, secretKey: String?, settings: String?, scope: Int, name: String): String
     external fun nativeMatchRules(
         path: String,

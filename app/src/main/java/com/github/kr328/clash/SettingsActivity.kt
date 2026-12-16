@@ -17,6 +17,8 @@ class SettingsActivity : BaseActivity<SettingsDesign>() {
                     startActivity(NetworkSettingsActivity::class.intent)
                 SettingsDesign.Request.StartLandingProxy ->
                     startActivity(LandingProxySettingsActivity::class.intent)
+                SettingsDesign.Request.StartTailscale ->
+                    startActivity(TailscaleSettingsActivity::class.intent)
                 SettingsDesign.Request.StartOverride ->
                     startActivity(OverrideSettingsActivity::class.intent)
                 SettingsDesign.Request.StartMetaFeature ->

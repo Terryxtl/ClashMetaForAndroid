@@ -35,7 +35,8 @@ class RulesActivity : BaseActivity<RulesDesign>() {
         val effectiveAvailable = testable && withContext(Dispatchers.IO) {
             val store = ServiceStore(this@RulesActivity)
 
-            store.landingProxyJson() != null || store.bypassChinaNetwork
+            store.landingProxyJson() != null || store.bypassChinaNetwork ||
+                store.tailscaleJson() != null
         }
         var effective = effectiveAvailable && intent.getBooleanExtra(KEY_EFFECTIVE, false)
 

@@ -56,11 +56,12 @@ private fun resetSession() {
 }
 
 internal suspend fun Imported.loadIntoClash(
-    dir: File, landing: String?, bypassChina: Boolean, preview: Boolean
+    dir: File, landing: String?, bypassChina: Boolean, tailscale: String?, preview: Boolean
 ) {
     Clash.setAgeSecretKey(ageSecretKey?.takeIf { it.isNotBlank() })
     Clash.setLandingProxy(landing)
     Clash.setBypassChina(bypassChina)
+    Clash.setTailscale(tailscale)
     Clash.load(dir, preview).await()
 
     val selections = SelectionDao()

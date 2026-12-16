@@ -183,6 +183,11 @@
             android:exported="false"
             android:label="@string/landing_proxy" />
         <activity
+            android:name=".TailscaleSettingsActivity"
+            android:configChanges="uiMode"
+            android:exported="false"
+            android:label="@string/tailscale" />
+        <activity
             android:name=".LandingProxyEditActivity"
             android:configChanges="uiMode"
             android:exported="false"

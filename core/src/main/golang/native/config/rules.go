@@ -45,6 +45,7 @@ type Rule struct {
 type RuleSettings struct {
 	Landing     *LandingProxy `json:"landing"`
 	BypassChina bool          `json:"bypassChina"`
+	Tailscale   *Tailscale    `json:"tailscale"`
 }
 
 // same as the schema of rules/provider
@@ -111,6 +112,10 @@ func loadRuleConfig(profileDir, secretKey string, settings *RuleSettings) (*conf
 		}
 
 		patchBypassChina(rawCfg, settings.BypassChina)
+
+		if err := patchTailscale(rawCfg, settings.Tailscale); err != nil {
+			return nil, err
+		}
 	}
 
 	patchProviders(rawCfg, profileDir)

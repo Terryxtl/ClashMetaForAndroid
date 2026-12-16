@@ -187,6 +187,15 @@ Java_com_github_kr328_clash_core_bridge_Bridge_nativeSetLandingProxy(JNIEnv *env
     return new_string(response);
 }
 
+JNIEXPORT jstring JNICALL
+Java_com_github_kr328_clash_core_bridge_Bridge_nativeSetTailscale(JNIEnv *env, jobject thiz,
+                                                                   jstring content) {
+    scoped_string _content = get_string(content);
+    scoped_string response = setTailscale(_content);
+
+    return new_string(response);
+}
+
 JNIEXPORT void JNICALL
 Java_com_github_kr328_clash_core_bridge_Bridge_nativeSetBypassChina(JNIEnv *env, jobject thiz,
                                                                      jboolean enabled) {

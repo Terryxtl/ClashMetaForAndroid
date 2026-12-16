@@ -316,4 +316,10 @@
     <string name="match_incomplete">部分规则集未下载或缺少地理数据库，结果可能不准确</string>
     <string name="invalid_match_target">请输入域名或 IP</string>
     <string name="format_exit_ip">落地 IP：%1$s</string>
+
+    <string name="tailscale_enable">加入 Tailnet</string>
+    <string name="tailscale_auth_key">认证密钥</string>
+    <string name="tailscale_auth_key_not_set">未设置</string>
+    <string name="tailscale_rules">Tailnet 全局规则</string>
+    <string name="tailscale_rules_summary">所有配置中，Tailnet IP 和 ts.net 域名走 Tailscale</string>
 </resources>

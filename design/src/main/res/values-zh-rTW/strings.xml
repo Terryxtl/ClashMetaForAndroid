@@ -260,4 +260,10 @@
     <string name="match_incomplete">部分規則集尚未下載或缺少地理資料庫，結果可能不準確</string>
     <string name="invalid_match_target">請輸入網域或 IP</string>
     <string name="format_exit_ip">落地 IP：%1$s</string>
+
+    <string name="tailscale_enable">加入 Tailnet</string>
+    <string name="tailscale_auth_key">認證金鑰</string>
+    <string name="tailscale_auth_key_not_set">未設定</string>
+    <string name="tailscale_rules">Tailnet 全域規則</string>
+    <string name="tailscale_rules_summary">所有設定檔中，Tailnet IP 和 ts.net 網域走 Tailscale</string>
 </resources>

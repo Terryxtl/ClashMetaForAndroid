@@ -15,6 +15,7 @@ import (
 	"github.com/metacubex/mihomo/constant/provider"
 	"github.com/metacubex/mihomo/hub"
 	"github.com/metacubex/mihomo/log"
+	"github.com/metacubex/mihomo/tunnel"
 )
 
 func logDns(cfg *config.RawConfig) {
@@ -130,6 +131,16 @@ func Load(path string, preview bool) error {
 
 	patchBypassChina(rawCfg, bypassChina.Load())
 
+	ts := currentTailscale()
+	if err := patchTailscale(rawCfg, ts); err != nil {
+		log.Errorln("Load %s: %s", path, err.Error())
+
+		return err
+	}
+	if ts != nil {
+		pruneTailscaleState(ts.AuthKey)
+	}
+
 	if preview {
 		stripInbounds(rawCfg)
 		disableProviderHealthCheck(rawCfg)
@@ -148,8 +159,12 @@ func Load(path string, preview bool) error {
 		skipGroupHealthCheck(cfg)
 	}
 
+	replaced := tunnel.Proxies()
+
 	// like hub.Parse()
 	hub.ApplyConfig(cfg)
+
+	closeTailscale(replaced)
 
 	selectLandingInGlobal()
 	exitReady.Store(!preview)
@@ -168,5 +183,9 @@ func LoadDefault() {
 		panic(err.Error())
 	}
 
+	replaced := tunnel.Proxies()
+
 	hub.ApplyConfig(cfg)
+
+	closeTailscale(replaced)
 }

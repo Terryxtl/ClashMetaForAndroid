@@ -402,4 +402,11 @@
     <string name="match_incomplete">Some rule sets are not downloaded or geo databases are missing, the result may be inaccurate.</string>
     <string name="invalid_match_target">Enter a domain or IP</string>
     <string name="format_exit_ip">Exit IP: %1$s</string>
+
+    <string name="tailscale" translatable="false">Tailscale</string>
+    <string name="tailscale_enable">Join Tailnet</string>
+    <string name="tailscale_auth_key">Auth Key</string>
+    <string name="tailscale_auth_key_not_set">Not set</string>
+    <string name="tailscale_rules">Tailnet Global Rules</string>
+    <string name="tailscale_rules_summary">Send tailnet IPs and ts.net domains to Tailscale in every profile</string>
 </resources>
