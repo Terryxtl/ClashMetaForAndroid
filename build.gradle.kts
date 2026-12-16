@@ -117,6 +117,14 @@ subprojects {
                     keyAlias = prop.getProperty("key.alias")!!
                     keyPassword = prop.getProperty("key.password")!!
                 }
+            } else if (rootProject.hasProperty("RELEASE_STORE_FILE")) {
+                // from ~/.gradle/gradle.properties
+                create("release") {
+                    storeFile = file(rootProject.property("RELEASE_STORE_FILE") as String)
+                    storePassword = rootProject.property("RELEASE_STORE_PASSWORD") as String
+                    keyAlias = rootProject.property("RELEASE_KEY_ALIAS") as String
+                    keyPassword = rootProject.property("RELEASE_KEY_PASSWORD") as String
+                }
             }
         }
 
