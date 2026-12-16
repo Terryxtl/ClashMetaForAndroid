@@ -84,6 +84,7 @@
                 </LinearLayout>
 
                 <com.github.kr328.clash.design.view.LargeActionCard
+                    android:id="@+id/status_card"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginVertical="@dimen/main_card_margin_vertical"
@@ -91,22 +92,12 @@
                     android:theme="@style/AppThemeDark"
                     app:cardBackgroundColor="@{clashRunning ? colorClashStarted : colorClashStopped}"
                     app:icon="@{clashRunning ? @drawable/ic_outline_check_circle : @drawable/ic_outline_not_interested}"
-                    app:subtext="@{clashRunning ? @string/format_traffic_forwarded(forwarded) : @string/tap_to_start}"
+                    app:subtext="@{clashRunning ? @string/format_traffic_forwarded(forwarded) + `\n` + exitIP : @string/tap_to_start}"
                     app:text="@{clashRunning ? @string/running : @string/stopped}"
                     app:trailingIcon="@{landingActive ? @drawable/ic_outline_home : null}"
                     app:trailingIconDescription="@{@string/landing_proxy}">
                     <requestFocus />
                 </com.github.kr328.clash.design.view.LargeActionCard>
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:paddingHorizontal="16dp"
-                    android:paddingVertical="4dp"
-                    android:text="@{@string/format_exit_ip(exitIP)}"
-                    android:textAppearance="@style/TextAppearance.MaterialComponents.Body2"
-                    android:textDirection="ltr"
-                    android:visibility="@{clashRunning ? View.VISIBLE : View.GONE}" />
 
                 <com.github.kr328.clash.design.view.LargeActionCard
                     android:layout_width="match_parent"

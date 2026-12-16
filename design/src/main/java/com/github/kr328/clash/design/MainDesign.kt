@@ -1,8 +1,13 @@
 package com.github.kr328.clash.design
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
+import android.os.Build
 import android.view.View
+import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
+import androidx.core.content.getSystemService
 import com.github.kr328.clash.core.model.TunnelState
 import com.github.kr328.clash.core.util.trafficTotal
 import com.github.kr328.clash.design.databinding.DesignAboutBinding
@@ -12,6 +17,7 @@ import com.github.kr328.clash.design.util.resolveThemedColor
 import com.github.kr328.clash.design.util.root
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.util.Locale
 
 class MainDesign(context: Context) : Design<MainDesign.Request>(context) {
     enum class Request {
@@ -45,12 +51,34 @@ class MainDesign(context: Context) : Design<MainDesign.Request>(context) {
 
     suspend fun setExitIP(ip: String?) {
         withContext(Dispatchers.Main) {
-            binding.exitIP = when (ip) {
-                null -> context.getString(R.string.loading)
-                "" -> context.getString(R.string.unavailable)
-                else -> ip
+            val address = ip?.substringBefore(" (").orEmpty()
+            binding.exitIP = when {
+                ip == null -> context.getString(R.string.format_exit_ip, context.getString(R.string.loading))
+                address.isEmpty() -> context.getString(R.string.format_exit_ip, context.getString(R.string.unavailable))
+                else -> formatExitIP(address, ip.substringAfter(" (", "").removeSuffix(")"))
             }
+            binding.statusCard.setOnLongClickListener {
+                if (address.isNotEmpty()) {
+                    context.getSystemService<ClipboardManager>()?.let { clipboard ->
+                        clipboard.setPrimaryClip(ClipData.newPlainText("IP", address))
+                        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                            Toast.makeText(context, R.string.copied, Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                }
+                true
+            }
+            binding.statusCard.isLongClickable = binding.clashRunning
         }
+    }
+
+    private fun formatExitIP(address: String, code: String): String {
+        if (code.length != 2 || !code.all { it in 'A'..'Z' }) return address
+
+        val flag = buildString {
+            for (letter in code) appendCodePoint(0x1F1E6 + (letter - 'A'))
+        }
+        return "$flag ${Locale("", code).displayCountry} · $address"
     }
 
     suspend fun setForwarded(value: Long) {

@@ -23,7 +23,7 @@ val localProperties = Properties().apply {
     if (file.exists()) file.inputStream().use(::load)
 }
 val removeSuffix = localProperties.getProperty("remove.suffix").toBoolean()
-val abis = listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
+val abis = listOf("arm64-v8a", "armeabi-v7a")
 
 subprojects {
     repositories {
@@ -55,8 +55,11 @@ subprojects {
             resValue("string", "release_name", "v$versionName")
             resValue("integer", "release_code", "$versionCode")
 
-            ndk {
-                abiFilters += abis
+            // The app uses ABI splits, which cannot be combined with NDK filters.
+            if (!isApp) {
+                ndk {
+                    abiFilters += abis
+                }
             }
 
             externalNativeBuild {
@@ -137,7 +140,7 @@ subprojects {
             splits {
                 abi {
                     isEnable = true
-                    isUniversalApk = true
+                    isUniversalApk = false
                     reset()
                     include(*abis.toTypedArray())
                 }
